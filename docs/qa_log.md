@@ -99,3 +99,27 @@
   - 穴の 1〜4 を塞ぐ。書き方ごとにルールを足すのではなく、判定の前にコマンドを正規化する（引用符・パス・git の全体オプションを取り除く）。権限ルールにも同じ禁止と確認を足す。
   - 5 と、GitHub 側で PR のマージを止められないことは、残る危険として受け入れる。
   - 詳細は [design.md](design.md) の 6.11。
+
+## Q-008: GitHub のセットアップからブラウザでの操作をなくす（2026-12-09）
+
+- **相談**: `github-setup.sh` は、新しいプロジェクトのたびに手作業が 3 回いる（内容確認の Enter、ブラウザでの管理用ログイン、ブラウザで Claude 用のトークンの対象に新しいリポジトリを足す）。毎回の手間をなくしたい。
+- **回答/検討**:
+  - トークンの対象にリポジトリを足すのは API ではできない。なくすには、Claude 用のトークンを All repositories にするしかない。
+  - All repositories にすると、保護（ruleset）のない古いリポジトリにも Claude の push が届く。`git push` は安全フックの push 前の保護の確認で止まり、`gh api` の書き込みは安全フックが止める。サンドボックスの中からは `~/.config/gh` とキーリングを読めない。古い Public のリポジトリには、一回きりのスクリプトで保護をかける。
+  - 管理用のログインは、Fine-grained PAT（All repositories、Administration の読み書き）を 1 回作ってキーリングに保存し、スクリプトが読む形にする。Claude には使わせない（スクリプトの `CLAUDECODE` の確認、安全フックと権限ルールでスクリプトの実行と `secret-tool` を止める）。
+  - 無料プランの Private は ruleset が使えず、守りはローカルだけ。All repositories にしたので、すべての Private のリポジトリがこの状態になる。ユーザーは承知。
+- **決定**:
+  - 方針 B：内容確認の Enter だけ残し、ブラウザでの 2 つの操作をなくす。
+  - Claude 用のトークンは All repositories（権限は今のまま）。管理用のトークンはキーリング（`service github-setup account admin`）。ブラウザでのログインに戻す道は残さない。
+  - 既存のリポジトリ用に `protect-existing-repos.sh` を足す。アーカイブ済みは対象外、fork は `--include-forks` のときだけ、Private は「保護できない」と出すだけ。
+  - 詳細は [design.md](design.md) の 6.3・6.10。
+- **あとで行うこと（feature/automation-repos のリベース）**:
+  - この変更を、未 push の `feature/automation-repos`（コミット b32e5b6。README・docs/design.md・guard-bash.sh・test-guard.sh・settings.json などを変える）より先に develop に入れた。あのブランチをあとで develop にリベースするときの注意を残す。
+  - 2026-12-09 に `git merge-tree` で、この変更と b32e5b6 を合わせて調べた結果：**文字の上での衝突はない**。合わせた状態で `test-guard.sh` は 269 件（258 + 11）すべて成功、`settings.json` も JSON として読める。
+  - 衝突はしないが、リベースのときに直すもの：
+    1. テストの件数の記述：b32e5b6 は「合計 258 件」（design.md の 6.12、コミットの本文）、こちらは「207 件」（CHANGELOG）。合わせると 269 件になる。
+    2. design.md の 6.12 の「Claude 用のトークン：対象のリポジトリには Actions: Read を足す」：Claude 用のトークンは All repositories になったので、Actions: Read を足すと、すべてのリポジトリに効く（リポジトリごとには選べない）。読み取りだけなので害は小さいが、6.12 の書き方を「トークンに Actions: Read を足す（All repositories なので全リポジトリに効く）」に直す。
+    3. design.md の冒頭の「最終更新」：両方が触る（こちらは 2026-12-09）。リベース後の日付にする。
+    4. guard-bash.sh：こちらは `secret-tool` の禁止を 1 行足し、セットアップスクリプトの 2 行に `protect-existing-repos` を足した（`GH_TOKEN=` などの禁止の近く）。b32e5b6 は別の場所を変えるので衝突しないが、自動化の対象のリポジトリでも、この 2 つは止めたままにする。
+    5. settings.json：こちらは deny に `protect-existing-repos.sh` と `secret-tool` を足した。b32e5b6 は `gh pr merge` の deny と `git push` / `gh pr create` の ask を外す。外すのはそれだけで、こちらの足したものは残すこと。
+    6. README：こちらは「Claude 用のトークン」「管理用のトークン」の節と、ファイルの木の `scripts/` の行を変えた。b32e5b6 は木の `hooks/` の行・入れ方の表・戻し方を変える。近いが重ならない。
