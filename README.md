@@ -6,7 +6,7 @@ Claude Code を **安全に・ドキュメントを残しながら** 使うた�
 - **`/new-project` スキル**：ドキュメント一式・サンドボックス・git のブランチ運用付きのプロジェクトを作る
 - **`/safety-rules` スキル**：安全ルールの一覧・追加・削除・点検
 
-前提の環境：Linux（Arch / Omarchy で確認）、Claude Code、bubblewrap、socat、jq、git、gh。
+前提の環境：Linux（Arch / Omarchy で確認）、Claude Code、bubblewrap、socat、jq、git、gh、gitleaks、secret-tool（libsecret）。
 
 ## 何が入っているか
 
@@ -29,6 +29,7 @@ claude-project-template/
 │       ├── new-project/              #   /new-project（雛形一式を含む）
 │       │   ├── SKILL.md
 │       │   ├── scripts/github-setup.sh #   GitHub に上げて設定するスクリプト（ユーザーが実行）
+│       │   ├── scripts/protect-existing-repos.sh # 既存の Public リポジトリに保護をかける（ユーザーが 1 回実行）
 │       │   ├── template/             #     プロジェクトにコピーするファイル
 │       │   └── template-claude/      #     プロジェクトの .claude/ に入れる安全設定
 │       └── safety-rules/             #   /safety-rules
@@ -43,7 +44,7 @@ claude-project-template/
 シェルスクリプトは使わない。Claude Code にこの README を読ませて、下の表のとおりに入れてもらう（ファイルを書くたびに確認が出るので、内容を見て許可する）。
 
 1. このリポジトリを clone する。
-2. 必要なソフトを入れる（自分のターミナルで）：`sudo pacman -S bubblewrap socat jq github-cli gitleaks`
+2. 必要なソフトを入れる（自分のターミナルで）：`sudo pacman -S bubblewrap socat jq github-cli gitleaks libsecret`
 3. Claude Code に「claude-project-template の README のとおりに ~/.claude に入れて」と頼む。
 
 | コピー元 | コピー先 | 注意 |
@@ -63,11 +64,11 @@ claude-project-template/
 
 ## Claude 用のトークン
 
-この PC の gh は、権限を絞ったトークンでログインする。Claude が使っても、できるのは「選んだリポジトリの作業ブランチへの push と PR の作成」程度になる。リポジトリの作成やブランチ保護の設定は GitHub の画面で行う。詳しくは [docs/design.md](docs/design.md) の 6 章。
+この PC の gh は、権限を絞ったトークンでログインする。Claude が使っても、できるのは「作業ブランチへの push と PR の作成」程度になる。リポジトリの作成やブランチ保護の設定は、下の「管理用のトークン」で `github-setup.sh` が行う。詳しくは [docs/design.md](docs/design.md) の 6 章。
 
 1. GitHub の Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token。
    - Expiration：30〜90 日
-   - Repository access：Only select repositories（Claude に作業させるリポジトリだけ）
+   - Repository access：All repositories（新しいリポジトリのたびに足す手間をなくすため。保護のない古いリポジトリにも届くので、下の「既存のリポジトリの保護」を 1 回行う。Private（無料プラン）は GitHub 側の保護がなく、ローカルの守りだけになる）
    - Repository permissions：Contents（Read and write）、Pull requests（Read and write）。Metadata（Read-only）は自動で付く。ほかは付けない
 2. 自分のターミナルで、いまのログインを消してから、トークンで入れ直す。トークンは画面に貼り付けるだけで、ファイルやチャットには残さない。
 
@@ -78,7 +79,33 @@ claude-project-template/
    gh auth status
    ```
 
-3. 期限が近づいたら（`/safety-rules` の点検で残り日数が出る）、同じ手順で作り直す。新しいリポジトリをトークンの Repository access に足す作業は、`github-setup.sh` が手順を表示して案内する。
+3. 期限が近づいたら（`/safety-rules` の点検で残り日数が出る）、同じ手順で作り直す。
+4. すでにあるトークンを「Only select repositories」から変える場合：Settings → Developer settings → Fine-grained tokens → トークンの名前 → Edit → Repository access を「All repositories」にして Update。
+
+## 管理用のトークン
+
+リポジトリの作成とブランチ保護などの設定は、`github-setup.sh` と `protect-existing-repos.sh` が、キーリングに保存した管理用のトークンで行う。Claude には使わせない（安全フックと権限ルールが `secret-tool` と 2 つのスクリプトの実行を止める）。初回に 1 回だけ作る。
+
+1. GitHub の Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token。
+   - Token name：github-setup など（Claude 用のトークンと区別できる名前）
+   - Expiration：好きな長さ（切れたら同じ手順で作り直す）
+   - Repository access：All repositories
+   - Repository permissions：Administration（Read and write）。Metadata（Read-only）は自動で付く。ほかは付けない
+2. 自分のターミナルで、キーリングに保存する（トークンを貼り付けて Enter。ファイルやチャットには残さない）。
+
+   ```bash
+   secret-tool store --label="GitHub admin token (github-setup)" service github-setup account admin
+   ```
+
+3. リポジトリの作成で 403 になったら、トークンの画面に「Repository creation」があれば Read and write にする（docs/design.md の 6.9）。
+
+### 既存のリポジトリの保護（1 回だけ）
+
+Claude 用のトークンを All repositories にしたら、自分のターミナルで次を 1 回実行する。保護（ruleset）のない Public のリポジトリを一覧にし、確認のうえ main / develop の保護をかける。Private は「保護できない」と出すだけ。fork は `--include-forks` を付けたときだけ対象にする。
+
+```bash
+bash ~/.claude/skills/new-project/scripts/protect-existing-repos.sh
+```
 
 ## 使い方
 
@@ -86,6 +113,7 @@ claude-project-template/
 |---|---|
 | 新しいプロジェクトを始める | 空のディレクトリで Claude Code を起動し、`/new-project` |
 | GitHub に上げて設定する（リポジトリの作成、ブランチ保護など） | プロジェクトのフォルダで、自分のターミナルから `bash ~/.claude/skills/new-project/scripts/github-setup.sh`（Private なら `--private`）。`/new-project` の途中で案内される |
+| 既存の Public リポジトリに保護をかける（1 回だけ） | 自分のターミナルから `bash ~/.claude/skills/new-project/scripts/protect-existing-repos.sh`（「管理用のトークン」の節） |
 | 安全ルールを見る・変える・点検する | `/safety-rules` |
 | 安全フックのテスト | `bash ~/.claude/skills/safety-rules/scripts/test-guard.sh` |
 

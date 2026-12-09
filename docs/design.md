@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| 最終更新 | 2026-11-01 |
+| 最終更新 | 2026-12-09 |
 
 ## 1. 目的
 
@@ -90,7 +90,9 @@
 ### 6.3 Claude 用のトークン（Fine-grained PAT）
 
 - ユーザーが GitHub の画面で発行する。Claude にトークンの文字列を見せない。
-- **対象**：Claude に作業させるリポジトリだけ。
+- **対象**：All repositories（2026-12-09 に「選んだリポジトリだけ」から変更。6.10）。
+  - 変えた理由：新しいリポジトリのたびに、GitHub の画面でトークンの対象に足す手間をなくすため（API では足せない）。
+  - 受け入れた危険：保護（ruleset）のない古いリポジトリにも Claude の push が届く。`git push` は安全フックの push 前の保護の確認（6.2）で止まり、`gh api` の書き込みは安全フックが止める。サンドボックスの中からは `~/.config/gh` とキーリングを読めない。古い Public のリポジトリには `protect-existing-repos.sh`（6.10）で保護をかける。無料プランの Private は ruleset が使えず、守りはローカルだけ。
 - **権限**：Contents（読み書き）、Pull requests（読み書き）、Metadata（読み取り）だけ。Administration と Workflows は付けない。
 - **有効期限**：30〜90 日。
 - **できなくなること**：リポジトリの作成、設定やブランチ保護の変更、ワークフローの変更。これらはユーザーが行う。
@@ -126,7 +128,8 @@
 
 - この PC の gh のログインそのものを、Claude 用のトークンにする（`gh auth login --with-token`）。git も gh 経由で同じトークンを使う。
 - ユーザーはローカルの gh をほとんど使わないため、ユーザー側の権限も狭くてよい。リポジトリの作成、ブランチ保護の登録、設定の変更は GitHub の画面で行う。
-- トークンの対象は「選んだリポジトリだけ」なので、新しいリポジトリを作るたびに、ユーザーが GitHub の画面でトークンの対象に足す。
+- ~~トークンの対象は「選んだリポジトリだけ」なので、新しいリポジトリを作るたびに、ユーザーが GitHub の画面でトークンの対象に足す。~~ → 2026-12-09 に All repositories に変更（6.3）。
+- リポジトリの作成と設定は、キーリングに保存した管理用のトークンで `github-setup.sh` が行う（6.10）。
 
 ### 6.8 実装の形
 
@@ -140,7 +143,7 @@
 
 ### 6.10 GitHub のセットアップスクリプト（`github-setup.sh`）
 
-新しいプロジェクトを GitHub に上げるときの画面での作業を、1 回のスクリプトにまとめる。ユーザーが自分のターミナルで、プロジェクトのフォルダで実行する。
+新しいプロジェクトを GitHub に上げるときの画面での作業を、1 回のスクリプトにまとめる。ユーザーが自分のターミナルで、プロジェクトのフォルダで実行する。ユーザーの手作業は「3. 上げる内容の確認」の Enter だけ（2026-12-09 から。それまではブラウザでの管理用ログインと、トークンの対象への追加もあった）。
 
 ```
 bash ~/.claude/skills/new-project/scripts/github-setup.sh [--private] [リポジトリ名]
@@ -148,29 +151,61 @@ bash ~/.claude/skills/new-project/scripts/github-setup.sh [--private] [リポジ
 
 | 手順 | 内容 | Private（無料プラン）のとき |
 |---|---|---|
-| 1. 前提の確認 | git リポジトリか、main と develop があるか、gh・jq・gitleaks があるか、origin がまだないか | 同じ |
+| 1. 前提の確認 | git リポジトリか、main と develop があるか、gh・jq・gitleaks・secret-tool があるか、origin がまだないか、管理用トークンがキーリングにあり GitHub に入れるか | 同じ |
 | 2. 秘密情報の検査 | 全履歴を gitleaks で調べる（最初の push は `--no-verify` でフックを飛ばすため） | 同じ |
-| 3. 上げる内容の確認 | リポジトリ名・公開範囲・ファイルの一覧を表示し、Enter で進む | 同じ |
-| 4. 管理用ログイン | 一時フォルダに `gh auth login --web --insecure-storage`。ブラウザで承認する | 同じ |
-| 5. リポジトリの作成 | 管理用ログインで作成し、origin を足す | `--private` で作る |
-| 6. トークンへの追加と最初の push | ブラウザでトークンの画面を開き、手順を表示する。main と develop を Claude 用のトークンで push し、失敗したら手順を表示して待つ | 同じ |
-| 7. GitHub の設定 | ruleset、シークレットスキャンの push 保護、Actions の権限、既定のブランチ、自動マージ | ruleset と push 保護は試して、断られたら飛ばす |
-| 8. 確認 | `check-remote-protection.sh` を Claude 用のトークンで実行する | 「GitHub 側の保護なし」と表示する |
-| 9. 後始末 | 管理用ログインのログアウトと一時フォルダの削除。途中で止まったときも必ず行う | 同じ |
+| 3. 上げる内容の確認 | リポジトリ（`owner/名前`）・公開範囲・ファイルの一覧を表示し、Enter で進む | 同じ |
+| 4. リポジトリの作成 | 管理用トークンで作成し、origin を足す | `--private` で作る |
+| 5. 最初の push | main と develop を Claude 用のトークンで push する。失敗したら「Claude 用のトークンが All repositories になっているか」を表示して、Enter でやり直す | 同じ |
+| 6. GitHub の設定 | ruleset、シークレットスキャンの push 保護、Actions の権限、既定のブランチ、自動マージ | ruleset と push 保護は試して、断られたら飛ばす |
+| 7. 確認 | `check-remote-protection.sh` を Claude 用のトークンで実行する | 「GitHub 側の保護なし」と表示する |
 
-- **管理用ログイン**：保存先は一時フォルダのファイル（`--insecure-storage`）。パスワード保管庫（keyring）に入れると、同じアカウントの Claude 用のトークンを上書きするため。gh のログアウトは手元の情報を消すだけで、GitHub 側の OAuth の許可は残る。気になる場合は GitHub の Settings → Applications で取り消せる。
-- **Claude に実行させない守り**：
-  - スクリプト自身が、環境変数 `CLAUDECODE` があれば何もせずに終了する。
-  - 安全フックと権限ルールで、スクリプトの実行を止める。
+- **管理用のトークン**（2026-12-09 から。それまでは一時フォルダへの `gh auth login --web`）：
+  - ユーザーが 1 回だけ作る Fine-grained PAT。Repository access は All repositories、権限は Administration（Read and write）だけ（Metadata の読み取りは自動で付く）。使う API と必要な権限は次のとおり（GitHub の「Permissions required for fine-grained personal access tokens」による）。
+    | API | 権限 |
+    |---|---|
+    | リポジトリの作成（`POST /user/repos`） | Administration（書き込み）。ドキュメントでは「Repository creation」の欄にも出ている（6.9） |
+    | ruleset の登録（`POST /repos/{owner}/{repo}/rulesets`） | Administration（書き込み） |
+    | リポジトリの設定の変更（既定のブランチ・自動マージ・シークレットスキャン。`PATCH /repos/{owner}/{repo}`） | Administration（書き込み） |
+    | Actions の権限（`PUT .../actions/permissions/workflow`） | Administration（書き込み） |
+    | リポジトリの一覧・ruleset の一覧・ブランチのルールの読み取り | Metadata（読み取り） |
+  - 保存先はキーリング：`secret-tool store --label="GitHub admin token (github-setup)" service github-setup account admin`（ユーザーが自分のターミナルで、トークンを貼り付けて入れる）。gh 自身のキーリングの項目とは別なので、Claude 用のトークンのログインを上書きしない。
+  - スクリプトは `secret-tool lookup service github-setup account admin` で読み、シェル変数（export しない）に入れる。管理用の gh の呼び出しにだけ `GH_TOKEN=` で渡す。
+  - 見つからない・GitHub に入れない（期限切れ・取り消し）ときは、作り方と保存のコマンドを表示して中止する。ブラウザでのログインに戻す道は残さない（2 つの道を保守しないため）。
+  - 期限はユーザーが決める。切れたら同じ手順で作り直して保存し直す。
+- **既存のリポジトリの保護（`protect-existing-repos.sh`。一回きり）**：Claude 用のトークンを All repositories にすると、保護のない古いリポジトリにも push が届く。安全フックの push 前の確認で止まるが、GitHub 側にも保護をかけておく。
+  ```
+  bash ~/.claude/skills/new-project/scripts/protect-existing-repos.sh [--include-forks]
+  ```
+  - 管理用トークンで自分が持ち主のリポジトリを一覧にし、次のように分ける。かけるものの一覧を見せて、Enter で登録する。登録のあと、ブランチのルールを読み直して確かめる。
+    | 種類 | 扱い |
+    |---|---|
+    | Public で、main / develop に必要なルール（PR 必須・強制 push 禁止・削除禁止）が有効でない | `protect-main-develop.json` と同じ ruleset を登録する |
+    | 保護済み | 何もしない |
+    | Private | 「保護できない（無料プラン）」と出すだけ |
+    | アーカイブ済み | 何もしない（読み取り専用で push できないため） |
+    | fork | 既定は対象外（上流と同期する「Sync fork」などを PR 必須が止めるため）。`--include-forks` で対象にする |
+    | 同じ名前（protect-main-develop）の ruleset があるのに有効でない（無効・試験モード・内容が違う） | 上書きせず、GitHub の画面で直すよう出す（同じ名前では登録できないため） |
+    | 状態が読めない | 何もしない |
+  - **develop がないリポジトリ**にもかける。ruleset は名前（`refs/heads/develop`）で当たるので、ブランチがなくても害はなく、あとで作った develop も守られる。ブランチのルールの API もブランチがなくてもよい（GitHub のドキュメント：「The branch does not need to exist」）。あとから develop を push で作るときに PR 必須に断られるかは確かめていない（6.9）。断られたら GitHub の画面で作る。
+  - **既定のブランチが main / develop でないもの**（master など）にもかけるが、既定のブランチ自体は守られない、と一覧に出す。
+- **Claude に実行させない・管理用トークンを使わせない守り**：
+  - 2 つのスクリプト自身が、環境変数 `CLAUDECODE` があれば何もせずに終了する。
+  - 安全フックと権限ルールで、2 つのスクリプトの実行を止める。
   - 安全フックと権限ルールで、gh を別のログインやトークンで動かす指定（`GH_CONFIG_DIR=`、`GH_TOKEN=`、`GITHUB_TOKEN=` など）を止める。
+  - 安全フックと権限ルールで、`secret-tool` によるキーリングの読み書き（`lookup` / `search` / `store` / `clear` など）を止める。
+  - サンドボックスの中からは、キーリング（D-Bus の Secret Service）に届かない。
 - **Private で GitHub 側の保護がないとき**：`check-remote-protection.sh` は終了コード 3 を返す。安全フックは止めずに、毎回ユーザーに確認を出す（理由として「GitHub 側の保護がなく、ローカルの守りだけ」と表示する）。有料プランで ruleset がある Private は、Public と同じに扱う。
-- **残る危険**：Private では GitHub 側の最後の砦がない。Claude が安全フックをすり抜ける書き方をした場合、トークンの Contents の書き込み権限で develop や main に直接書き込める余地がある。確認のたびに、push 先をユーザーが見る。
+- **残る危険**：
+  - Private では GitHub 側の最後の砦がない。Claude が安全フックをすり抜ける書き方をした場合、トークンの Contents の書き込み権限で develop や main に直接書き込める余地がある。All repositories にしたので、この余地はすべての Private のリポジトリに広がる。確認のたびに、push 先をユーザーが見る。
+  - 管理用トークンは、ログインしている間ずっとキーリングにある。サンドボックスのないセッションで、Claude がスクリプトに書いて実行する・別の言語のライブラリ（Python の keyring など）から読む、といった書き方は正規表現では塞げない（6.11 の限界と同じ）。
 
 ### 6.9 要検証（実際の環境で確かめる）
 
 - 安全フックの中から gh を使えるか。フックはサンドボックスの外で動くはずだが、プロジェクト（サンドボックスあり）で実際に試す。
 - ~~`current_user_can_bypass` が、Claude 用のトークン（Administration なし）でも読めるか~~ → 2026-11-01 に確認済み。Claude 用のトークン（Contents・Pull requests・Metadata だけ）で、このリポジトリの保護の確認が「保護あり」になった。Administration は不要。
 - シークレットスキャンの push 保護が有効か。Claude 用のトークンでは `security_and_analysis` が読めないため、GitHub の画面で確かめる。
+- 管理用トークン（Administration の読み書きだけ）で、リポジトリの作成（`POST /user/repos`）ができるか。GitHub のドキュメントでは「Administration」と「Repository creation」の両方の欄に出ている。断られたら、トークンの画面に「Repository creation」があれば足す（スクリプトもそう表示する）。
+- `protect-existing-repos.sh` で develop がないリポジトリに ruleset をかけたあと、develop を `git push` で作れるか（PR 必須のルールが、ブランチの作成も止めるか）。
 
 ### 6.11 すり抜けへの備え（コマンドの正規化）
 

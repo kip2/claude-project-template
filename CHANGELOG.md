@@ -13,6 +13,7 @@
   - `/safety-rules` スキル：安全ルールの一覧・追加・削除・点検、`docs/05_safety.md` の自動生成
   - 安全フックのテスト（92 件）
   - このリポジトリ自体のブランチ保護（`.githooks/`、`.github/rulesets/`）
+- 2026-12-09: `protect-existing-repos.sh`：自分の既存の Public リポジトリのうち、main / develop の保護（ruleset）がないものを一覧にし、確認のうえ `protect-main-develop` の ruleset をかける一回きりのスクリプト（ユーザーが実行）。Private は「保護できない」と出すだけ。アーカイブ済みは対象外、fork は `--include-forks` のときだけ対象。
 - 2026-11-01: `github-setup.sh`：新しいプロジェクトを GitHub に上げ、ブランチ保護・シークレットスキャンの push 保護・Actions の権限・既定のブランチ・自動マージを 1 回で設定するスクリプト（ユーザーが実行）。管理用のログインはスクリプトの間だけ。トークンの対象への追加はブラウザを開いて案内する。Private（無料プラン）では使えない設定を飛ばして続ける。
 
 ### 変更
@@ -25,6 +26,7 @@
 - 2026-11-01: `/safety-rules` の一覧表示に「GitHub」欄を追加（push 先の保護、トークンの残り日数）。
 - 2026-11-01: 安全フックの時間切れを 10 秒から 30 秒に延長（GitHub への問い合わせのため）。
 - 2026-11-01: `/new-project` の GitHub の手順を、`github-setup.sh` を使う形に変更。Private も選べるようにした。
+- 2026-12-09: `github-setup.sh` からブラウザでの操作をなくした。管理用の操作は、キーリングに保存した管理用のトークン（Fine-grained PAT、All repositories、Administration の読み書き）で行う（ブラウザでの一時ログインをやめた）。Claude 用のトークンを All repositories にする運用に変え、新しいリポジトリをトークンの対象に足す手順（ブラウザ）を削除。push に失敗したら、Claude 用のトークンが All repositories になっているかを案内する。README に「管理用のトークン」を追加。
 
 ### セキュリティ
 
@@ -36,4 +38,5 @@
 - 2026-11-01: 雛形の git の pre-push フックで、gitleaks による秘密情報の検査を行う（ユーザーが入れる）。
 - 2026-11-01: Private で GitHub 側の保護がないリポジトリでは、Claude の push / PR 作成を止めずに、毎回確認を出す（`check-remote-protection.sh` の終了コード 3）。ruleset がある Private（有料プラン）は Public と同じに扱う。
 - 2026-11-01: 安全フックと権限ルールで、gh を別のログインやトークンで動かす指定（`GH_CONFIG_DIR=`、`GH_TOKEN=` など）と、`github-setup.sh` の実行を止める。テストは 157 件。
+- 2026-12-09: Claude 用のトークンを All repositories に変更（受け入れた危険：保護のない古いリポジトリにも push が届く。push 前の保護の確認と `protect-existing-repos.sh` で補う。無料プランの Private はローカルの守りだけ）。安全フックと権限ルールで、`protect-existing-repos.sh` の実行と、`secret-tool` によるキーリングの読み書きを止める。テストは 207 件。
 - 2026-11-01: 安全フックのすり抜けを修正（実地の検証で見つかったもの）。判定の前に、引用符・バックスラッシュ・コマンドのパス・git の全体オプション（`-C` / `-c` / `--no-pager` など）を取り除いてから調べる。これまで `git -C . push` は push と判定されず、main / develop の確認と GitHub 側の保護の確認を飛ばしていた。あわせて `$(gh auth token)` のような書き方、`gh auth status --show-token`、`git credential`、`gh alias set / import`、`gh extension install / upgrade / exec`、`git -c` での認証情報・push 先の指定を止める。権限ルールにも同じ禁止と、`git -C * push *` / `git -c * push *` の確認を追加。テストは 196 件。
