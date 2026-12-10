@@ -42,6 +42,8 @@
 
 ### セキュリティ
 
+- 2026-12-10: 自分の最後のコメントを消す `gh issue comment --delete-last` / `gh pr comment --delete-last` を禁止。権限ルール（`global/settings.json` の deny に `Bash(gh issue comment *--delete-last*)`・`Bash(gh pr comment *--delete-last*)`）と安全フック（`gh -R owner/repo` のような前置きのオプション、`&&`・`;`・パイプの途中でも止める）の両方に足した。消したコメントは戻せず、`--yes` で確認も飛ばせるため。コメントを書くことは今までどおり（Q-014）。テストは 255 件。
+
 - 2026-10-24: 安全フックで止めるもの：権限昇格、ディスク操作、電源操作、取得したスクリプトの即実行、再帰的な削除・ワイルドカード付きの削除・ゴミ箱、git の破壊的な操作、git のフックを飛ばす操作、main / develop への直接の push・commit・取り込み、PR のマージ、リポジトリやブランチ保護の変更、認証情報の読み取り。
 - 2026-10-24: 権限チェックを飛ばすモードを禁止。利用状況の送信を停止。
 - 2026-11-01: push / PR 作成の前に、安全フックが GitHub 側のブランチ保護（PR 必須・強制 push 禁止・削除禁止、Active、自分が例外でない、Public）を確認する（`check-remote-protection.sh`）。足りないとき・確認できないときは止める。
