@@ -29,7 +29,7 @@ claude-project-template/
 │       ├── new-project/              #   /new-project（雛形一式を含む）
 │       │   ├── SKILL.md
 │       │   ├── scripts/github-setup.sh #   GitHub に上げて設定するスクリプト（ユーザーが実行）
-│       │   ├── scripts/protect-existing-repos.sh # 既存の Public リポジトリに保護をかける（ユーザーが 1 回実行）
+│       │   ├── scripts/protect-existing-repos.sh # 既存の Public リポジトリに保護と「マージしたら元のブランチを自動で消す」設定を入れる（ユーザーが実行。何度実行してもよい）
 │       │   ├── template/             #     プロジェクトにコピーするファイル
 │       │   └── template-claude/      #     プロジェクトの .claude/ に入れる安全設定
 │       └── safety-rules/             #   /safety-rules
@@ -113,7 +113,7 @@ bash ~/.claude/skills/new-project/scripts/protect-existing-repos.sh
 |---|---|
 | 新しいプロジェクトを始める | 空のディレクトリで Claude Code を起動し、`/new-project` |
 | GitHub に上げて設定する（リポジトリの作成、ブランチ保護など） | プロジェクトのフォルダで、自分のターミナルから `bash ~/.claude/skills/new-project/scripts/github-setup.sh`（Private なら `--private`）。`/new-project` の途中で案内される |
-| 既存の Public リポジトリに保護をかける（1 回だけ） | 自分のターミナルから `bash ~/.claude/skills/new-project/scripts/protect-existing-repos.sh`（「管理用のトークン」の節） |
+| 既存の Public リポジトリに保護と「マージしたら元のブランチを自動で消す」設定を入れる（何度実行してもよい） | 自分のターミナルから `bash ~/.claude/skills/new-project/scripts/protect-existing-repos.sh`（「管理用のトークン」の節） |
 | 安全ルールを見る・変える・点検する | `/safety-rules` |
 | 安全フックのテスト | `bash ~/.claude/skills/safety-rules/scripts/test-guard.sh` |
 

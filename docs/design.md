@@ -174,7 +174,7 @@ bash ~/.claude/skills/new-project/scripts/github-setup.sh [--private] [リポジ
   - スクリプトは `secret-tool lookup service github-setup account admin` で読み、シェル変数（export しない）に入れる。管理用の gh の呼び出しにだけ `GH_TOKEN=` で渡す。
   - 見つからない・GitHub に入れない（期限切れ・取り消し）ときは、作り方と保存のコマンドを表示して中止する。ブラウザでのログインに戻す道は残さない（2 つの道を保守しないため）。
   - 期限はユーザーが決める。切れたら同じ手順で作り直して保存し直す。
-- **既存のリポジトリの保護（`protect-existing-repos.sh`。一回きり）**：Claude 用のトークンを All repositories にすると、保護のない古いリポジトリにも push が届く。安全フックの push 前の確認で止まるが、GitHub 側にも保護をかけておく。
+- **既存のリポジトリの保護とブランチの自動削除（`protect-existing-repos.sh`。入れ済みのものは飛ばすので、何度実行してもよい）**：Claude 用のトークンを All repositories にすると、保護のない古いリポジトリにも push が届く。安全フックの push 前の確認で止まるが、GitHub 側にも保護をかけておく。
   ```
   bash ~/.claude/skills/new-project/scripts/protect-existing-repos.sh [--include-forks]
   ```
