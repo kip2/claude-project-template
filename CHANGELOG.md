@@ -16,7 +16,7 @@
 - 2026-12-09: `protect-existing-repos.sh`：自分の既存の Public リポジトリのうち、main / develop の保護（ruleset）がないものを一覧にし、確認のうえ `protect-main-develop` の ruleset をかける一回きりのスクリプト（ユーザーが実行）。Private は「保護できない」と出すだけ。アーカイブ済みは対象外、fork は `--include-forks` のときだけ対象。
 - 2026-11-01: `github-setup.sh`：新しいプロジェクトを GitHub に上げ、ブランチ保護・シークレットスキャンの push 保護・Actions の権限・既定のブランチ・自動マージを 1 回で設定するスクリプト（ユーザーが実行）。管理用のログインはスクリプトの間だけ。トークンの対象への追加はブラウザを開いて案内する。Private（無料プラン）では使えない設定を飛ばして続ける。
 
-- 2026-12-10: `/new-project` でライセンスを選べるようにした（MIT（既定）・Apache-2.0・MIT OR Apache-2.0・GPL-3.0・付けない）。MIT の型（`global/skills/new-project/template-licenses/MIT`）を追加し、目印 `{{YEAR}}`・`{{AUTHOR}}`（`git config user.name`）・`{{LICENSE_NAME}}` を置き換えに加えた。ライセンスがないと、ほかの人が使ってよいか判断できないため（Q-012）。
+- 2026-12-10: `/new-project` でライセンスを選べるようにした（MIT（既定）・Apache-2.0・MIT OR Apache-2.0・GPL-3.0-only・付けない）。LICENSE の型（`global/skills/new-project/template-licenses/` の `MIT`・`Apache-2.0`・`GPL-3.0-only`。Apache-2.0 と GPL-3.0-only は Arch の `licenses` パッケージ 20240728-1 の SPDX の本文をそのままコピー）を追加し、どれも型からコピーする。目印 `{{YEAR}}`・`{{LICENSE_NAME}}`（SPDX の表記）を sed の置き換えに、`{{AUTHOR}}`（`git config user.name`）を Edit ツールでの置き換えに加えた。ライセンスがないと、ほかの人が使ってよいか判断できないため（Q-012）。
 
 ### 変更
 
@@ -33,7 +33,7 @@
 - 2026-12-10: ローカルの git の 4 操作を確認なしにした（ユーザーの明示的な指示）。ユーザー全体の `settings.json` の ask から `git rm`・`git branch -d`・`git rebase` を、雛形の `.claude/settings.json` の ask から `git commit` を外した。雛形の CLAUDE.md の「事前確認が必要」から commit を外した。`git rm -r` / `-f`・`branch -D`・`reset --hard`・強制 push などの禁止と、`git checkout --`・`git restore`・`git stash drop` / `clear`・`git config`・push・PR の作成の確認はそのまま。rebase の守りを確認に頼らないよう、安全フックを直した（下の「セキュリティ」）。
 - 2026-12-10: 雛形の README の節を決めた（概要・主な機能・動作環境・セットアップとビルド・使い方・テスト・ドキュメント一覧・ブランチ運用・Claude Code の起動方法）。主な機能〜テストは、実装前は「（実装したら書く）」を置き、書き方の例を HTML コメントで添える。雛形の CLAUDE.md に、機能・セットアップ・テストの方法が変わったら README も更新すること、作業の終わりに README の「主な機能」「動作環境」「セットアップとビルド」「使い方」「テスト」が実装と合っているかを見ることを足した。pin-memo で、実装し終えたのに README が雛形のまま残ったため（Q-011）。
 
-- 2026-12-10: 雛形の README を「使う人」向けの型にした（概要・主な機能・動作環境・インストール・使い方・設定とデータの保存先・アンインストール・ライセンス・開発に参加する人へ）。開発向けの節（開発に必要なツール・セットアップとビルド・テスト・ドキュメント一覧・ブランチ運用・Claude Code の起動方法）は、雛形に足した `docs/development.md` に移した。雛形の CLAUDE.md の「1. 進め方」の 4・6 を、README と `docs/development.md` の両方を更新・点検する形に直した。README が開発向けの情報になっていると指摘があったため（Q-012）。
+- 2026-12-10: 雛形の README を「使う人」向けの型にした（概要・主な機能・動作環境・インストール・使い方・設定とデータの保存先・アンインストール・ライセンス・開発に参加する人へ）。開発向けの節（開発に必要なツール・セットアップとビルド・テスト・ドキュメント一覧・ブランチ運用・Claude Code の起動方法）は、雛形に足した `docs/development.md` に移した。雛形の `docs/03_usage.md` は使う人向けの詳しい使い方（起動と終了・基本の操作・設定・よくあるトラブル）に絞り、開発向けの章（Claude Code の使い方・git の作業の流れ・前提ソフトウェア・セットアップ・開発環境のトラブル）を `docs/development.md` に移した。雛形の CHANGELOG の「最初の版」に、README・`docs/development.md`・LICENSE を足した。雛形の CLAUDE.md の「1. 進め方」の 4・6 を、README・`docs/03_usage.md`・`docs/development.md` を更新し、「（実装したら書く）」が残っていないかを grep で点検する形に直した。README が開発向けの情報になっていると指摘があったため（Q-012）。
 
 ### 修正
 

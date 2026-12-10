@@ -70,7 +70,7 @@
 
 ## ライセンス
 
-{{LICENSE_NAME}} で公開している。本文は [LICENSE](LICENSE) を参照。
+{{LICENSE_NAME}} ライセンスで公開している。本文は [LICENSE](LICENSE) を参照。
 
 ## 開発に参加する人へ
 

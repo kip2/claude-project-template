@@ -173,11 +173,14 @@
   - ライセンスがないと、ほかの人は使ってよいか判断できない。
 - **決定**:
   - 雛形の README の節の順: 概要 → 主な機能 → 動作環境 → インストール → 使い方 → 設定とデータの保存先（あれば）→ アンインストール（あれば）→ ライセンス → 開発に参加する人へ（`docs/development.md` へのリンク）。主な機能〜アンインストールは、実装前は「（実装したら書く）」を置き、書き方の例を HTML コメントで添える。「あれば」の節は、要らなければ消してよい。
-  - 雛形に `docs/development.md` を足す。節: 開発に必要なツール / セットアップとビルド / テスト（と CI）/ ドキュメント一覧 / ブランチ運用 / Claude Code の起動方法（安全モード）。今までの README にあったドキュメント一覧・ブランチ運用・起動方法はここへ移す。
-  - 雛形の CLAUDE.md の「1. 進め方」の 4 を「使い方・機能が変わったら docs/03_usage.md と README.md を、開発の手順（セットアップ・ビルド・テスト・CI）が変わったら docs/development.md を更新する」にし、6 の点検を「README の『主な機能』『動作環境』『インストール』『使い方』と、docs/development.md の『セットアップとビルド』『テスト』」にした。
-  - ユーザーの決定: `/new-project` の途中でライセンスを聞く。既定は MIT。選択肢は MIT・Apache-2.0・MIT OR Apache-2.0・GPL-3.0・付けない。
-    - MIT は雛形の型（`global/skills/new-project/template-licenses/MIT`）から作る。ほかは標準の本文を Claude が書いてよいが、書いたらユーザーに確かめてもらう（ネットから取ってくる手順は入れない）。
-    - 著作権者は `git config user.name` から取る（メールアドレスは使わない）。年は今年。
+  - 雛形に `docs/development.md` を足す。節: 開発に必要なツール / セットアップとビルド / テスト（と CI）/ ドキュメント一覧 / ブランチ運用 / Claude Code の起動方法（安全モード）/ よくあるトラブル（開発環境）。今までの README にあったドキュメント一覧・ブランチ運用・起動方法と、`docs/03_usage.md` にあった開発向けの章（Claude Code の使い方・git の作業の流れ・前提ソフトウェア・セットアップ・開発環境のトラブル）はここへ移す。
+  - 雛形の `docs/03_usage.md` は、使う人向けの詳しい使い方（README の「使い方」の続き。起動と終了・基本の操作・設定・よくあるトラブル）に絞る。
+  - 雛形の CLAUDE.md の「1. 進め方」の 4 を「使い方・機能が変わったら docs/03_usage.md と README.md を、開発の手順（セットアップ・ビルド・テスト・CI）が変わったら docs/development.md を更新する」にし、6 の点検を「README・docs/03_usage.md・docs/development.md に『（実装したら書く）』が残っていないかを grep で見る。要らない節は消す」にした（節名を並べると漏れるため）。
+  - ユーザーの決定: `/new-project` の途中でライセンスを聞く。既定は MIT。選択肢は MIT・Apache-2.0・MIT OR Apache-2.0・GPL-3.0-only・付けない。
+    - 本文はどれも雛形の型（`global/skills/new-project/template-licenses/` の `MIT`・`Apache-2.0`・`GPL-3.0-only`）からコピーする。Claude が本文を書く手順・ネットから取ってくる手順は入れない（PR #8 のレビューで、長い本文を記憶から書くと公式と食い違うおそれがあると指摘されたため）。
+    - `Apache-2.0`・`GPL-3.0-only` の型は、Arch の `licenses` パッケージ（20240728-1）の `/usr/share/licenses/spdx/Apache-2.0.txt`・`GPL-3.0-only.txt` をそのままコピーした。
+    - GPL は「以降の版」を含めない `GPL-3.0-only` にし、選択肢・README・`Cargo.toml` / `package.json` の表記を SPDX にそろえる。
+    - 著作権者は `git config user.name` から取る（メールアドレスは使わない）。名前に記号が入っても壊れないよう、sed ではなく Edit ツールで LICENSE に入れる。年は今年。
     - 「付けない」なら、README のライセンスの節を「ライセンスは未定」にする。
     - Rust・Node のプロジェクトなら、`Cargo.toml` / `package.json` の license 欄も合わせる。
   - 詳細は [design.md](design.md) の 4 章。

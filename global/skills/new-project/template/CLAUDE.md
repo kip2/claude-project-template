@@ -10,11 +10,12 @@ Claude Code はこのファイルを毎セッション読み込む。以下は *
    - どう作るか（全体） → [docs/02_design/basic_design.md](docs/02_design/basic_design.md)
    - どう作るか（詳細） → [docs/02_design/detailed_design.md](docs/02_design/detailed_design.md)
 3. 実装する。
-4. 使い方・機能が変わったら [docs/03_usage.md](docs/03_usage.md) と [README.md](README.md) を、開発の手順（セットアップ・ビルド・テスト・CI）が変わったら [docs/development.md](docs/development.md) を更新する。
-   - README は使う人向け、docs/development.md は開発に参加する人向け。開発の手順を README に書かない。
+4. 使い方・機能が変わったら [README.md](README.md) と [docs/03_usage.md](docs/03_usage.md) を、開発の手順（開発に必要なツール・セットアップ・ビルド・テスト・CI）が変わったら [docs/development.md](docs/development.md) を更新する。
+   - README（要点）と docs/03_usage.md（詳しい使い方）は使う人向け、docs/development.md は開発に参加する人向け。開発の手順を README や 03_usage.md に書かない。
 5. 作業の最後に [CHANGELOG.md](CHANGELOG.md) の `[Unreleased]` に変更内容を追記する。
 6. ドキュメントとコードが食い違ったまま作業を終えない。
-   - 作業の終わりに、README の「主な機能」「動作環境」「インストール」「使い方」と、docs/development.md の「セットアップとビルド」「テスト」が今の実装と合っているかを見る。実装したのに「（実装したら書く）」のまま残っていたら書く。
+   - 作業の終わりに、`grep -n '（実装したら書く）' README.md docs/03_usage.md docs/development.md` で、埋めていない節が残っていないかを見る。実装したのに残っていたら書く。要らない節（「あれば」の節など）は消す。
+   - 埋めた節も、今の実装と合っているかを見る。
 
 - 要件が曖昧なときは推測で進めず、質問する。質問と回答は Q&A ログに残す。
 - ドキュメントは日本語で書く。日付は `YYYY-MM-DD` 形式。
