@@ -27,7 +27,7 @@
 - 2026-11-01: 安全フックの時間切れを 10 秒から 30 秒に延長（GitHub への問い合わせのため）。
 - 2026-11-01: `/new-project` の GitHub の手順を、`github-setup.sh` を使う形に変更。Private も選べるようにした。
 - 2026-12-09: `github-setup.sh` からブラウザでの操作をなくした。管理用の操作は、キーリングに保存した管理用のトークン（Fine-grained PAT、All repositories、Administration の読み書き）で行う（ブラウザでの一時ログインをやめた）。Claude 用のトークンを All repositories にする運用に変え、新しいリポジトリをトークンの対象に足す手順（ブラウザ）を削除。push に失敗したら、Claude 用のトークンが All repositories になっているかを案内する。README に「管理用のトークン」を追加。
-- 2026-12-10: ローカルの git の 4 操作を確認なしにした（ユーザーの明示的な指示）。ユーザー全体の `settings.json` の ask から `git rm`・`git branch -d`・`git rebase` を、雛形の `.claude/settings.json` の ask から `git commit` を外した。雛形の CLAUDE.md の「事前確認が必要」から commit を外した。`git rm -r` / `-f`・`branch -D`・`reset --hard`・強制 push などの禁止と、`git checkout --`・`git restore`・`git stash drop` / `clear`・`git config`・push・PR の作成の確認はそのまま。安全フックは変えていない。
+- 2026-12-10: ローカルの git の 4 操作を確認なしにした（ユーザーの明示的な指示）。ユーザー全体の `settings.json` の ask から `git rm`・`git branch -d`・`git rebase` を、雛形の `.claude/settings.json` の ask から `git commit` を外した。雛形の CLAUDE.md の「事前確認が必要」から commit を外した。`git rm -r` / `-f`・`branch -D`・`reset --hard`・強制 push などの禁止と、`git checkout --`・`git restore`・`git stash drop` / `clear`・`git config`・push・PR の作成の確認はそのまま。rebase の守りを確認に頼らないよう、安全フックを直した（下の「セキュリティ」）。
 
 ### セキュリティ
 
@@ -41,3 +41,4 @@
 - 2026-11-01: 安全フックと権限ルールで、gh を別のログインやトークンで動かす指定（`GH_CONFIG_DIR=`、`GH_TOKEN=` など）と、`github-setup.sh` の実行を止める。テストは 157 件。
 - 2026-11-01: 安全フックのすり抜けを修正（実地の検証で見つかったもの）。判定の前に、引用符・バックスラッシュ・コマンドのパス・git の全体オプション（`-C` / `-c` / `--no-pager` など）を取り除いてから調べる。これまで `git -C . push` は push と判定されず、main / develop の確認と GitHub 側の保護の確認を飛ばしていた。あわせて `$(gh auth token)` のような書き方、`gh auth status --show-token`、`git credential`、`gh alias set / import`、`gh extension install / upgrade / exec`、`git -c` での認証情報・push 先の指定を止める。権限ルールにも同じ禁止と、`git -C * push *` / `git -c * push *` の確認を追加。テストは 196 件。
 - 2026-12-09: Claude 用のトークンを All repositories に変更（受け入れた危険：保護のない古いリポジトリにも push が届く。push 前の保護の確認と `protect-existing-repos.sh` で補う。無料プランの Private はローカルの守りだけ）。安全フックと権限ルールで、`protect-existing-repos.sh` の実行と、`secret-tool` によるキーリングの読み書きを止める。テストは 207 件。
+- 2026-12-10: 安全フックで、`git -C` / `--git-dir` と `cd` の先のブランチも見るようにした。これまでは `cwd` のブランチだけで判定していたため、`git -C <develop> rebase …` や `cd <develop> && git commit …` が止まらなかった。操作先が main / develop なら commit・rebase・merge・cherry-pick・revert・am・push を止める。パスが存在しない・ブランチが読めない・`~` や `$` を展開できないときも止める。あわせて、`git -C "空白 入り" push -f` のように引用符で囲んだ全体オプションの値で、強制 push などの判定をすり抜けられた穴を塞いだ。テストは 248 件。

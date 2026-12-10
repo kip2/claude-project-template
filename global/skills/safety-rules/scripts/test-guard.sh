@@ -31,6 +31,20 @@ g "$work/gitlab" init -b main
 g "$work/gitlab" commit --allow-empty -m init
 g "$work/gitlab" switch -c feature/x
 g "$work/gitlab" remote add origin https://gitlab.com/test/repo.git
+# 空白を含むパス（git -C "…" の確認用）
+for b in "dev space" "feat space"; do
+  mkdir -p "$work/$b"
+  g "$work/$b" init -b develop
+  g "$work/$b" commit --allow-empty -m init
+done
+g "$work/feat space" switch -c feature/y
+# リベース中（HEAD が切り離された状態）の develop
+mkdir -p "$work/rebasing"
+g "$work/rebasing" init -b develop
+g "$work/rebasing" commit --allow-empty -m init
+mkdir -p "$work/rebasing/.git/rebase-merge"
+echo refs/heads/develop >"$work/rebasing/.git/rebase-merge/head-name"
+g "$work/rebasing" checkout --detach
 
 # GitHub 側の保護の確認は、本物の gh の代わりに偽の gh を使う（ネットワークに出ない）。
 # FAKE_GH で GitHub 側の状態を切り替える：
@@ -72,7 +86,8 @@ remote_state() { export FAKE_GH="$1"; }
 fail=0
 total=0
 check() { # check <ALLOW|DENY|ASK> <plain|empty|main|develop|feature|gitlab> <コマンド>
-  local expect="$1" where="$2" cmd="$3" out got
+  #   コマンドの中の @W は、テスト用のリポジトリを置いた一時ディレクトリに置き換える
+  local expect="$1" where="$2" cmd="${3//@W/$work}" out got
   total=$((total + 1))
   out=$(jq -n --arg c "$cmd" --arg d "$work/$where" '{tool_input:{command:$c},cwd:$d}' | bash "$hook")
   case "$(jq -r '.hookSpecificOutput.permissionDecision // empty' <<<"$out" 2>/dev/null)" in
@@ -316,6 +331,49 @@ check ALLOW feature "gh auth status"
 check ALLOW feature "gh alias list"
 check ALLOW feature "gh extension list"
 check ALLOW plain   "/usr/bin/ls -la"
+
+echo "--- git -C / cd の先が main / develop ---"
+check DENY  feature "git -C @W/develop rebase main"
+check DENY  feature "git -C @W/main commit -m x"
+check DENY  feature "cd @W/develop && git rebase x"
+check DENY  feature "cd @W/develop; git commit -m x"
+check DENY  feature $'cd @W/develop\ngit commit -m x'
+check DENY  feature "cd @W/develop && git -C . rebase x"
+check DENY  feature "git -C ../develop rebase main"
+check DENY  plain   "git -C ../main commit -m x"
+check DENY  feature "git -C @W -C develop commit -m x"
+check DENY  feature "git --git-dir=@W/develop/.git rebase main"
+check DENY  feature "git -C @W/develop merge feature/x"
+check DENY  feature "git -C @W/develop push"
+check DENY  feature "g''it -C @W/develop rebase main"
+check DENY  feature "/usr/bin/git -C @W/main commit -m x"
+check DENY  feature "git -C \"@W/dev space\" commit -m x"
+check DENY  feature "git -C '@W/dev space' rebase main"
+check DENY  feature "cd \"@W/dev space\" && git commit -m x"
+check DENY  feature "git -C \"@W/feat space\" push -f origin feature/y"
+check DENY  feature "git -c 'user.name=a b' push --force origin feature/x"
+check DENY  feature "git -C @W/rebasing commit -m x"
+check DENY  feature "git -C @W/develop commit -m '日本語の説明; cd @W/feature'"
+check DENY  feature "git -C @W/nonexistent commit -m x"
+check DENY  feature "git -C ~/repo commit -m x"
+check DENY  feature "git -C \$REPO rebase main"
+check DENY  feature "cd \$REPO && git commit -m x"
+check DENY  feature "cd && git commit -m x"
+check DENY  feature "git -C @W/plain commit -m x"
+check DENY  develop "cd @W/feature && git commit -m x"
+check ALLOW feature "git -C @W/feature commit -m x"
+check ALLOW feature "git -C @W/feature rebase origin/develop"
+check ALLOW feature "cd @W/feature && git commit -m x"
+check ALLOW plain   "git -C ../feature commit -m x"
+check ALLOW plain   "cd ../feature; git rebase origin/develop"
+check ALLOW feature "git -C \"@W/feat space\" commit -m x"
+check ALLOW feature "cd '@W/feat space' && git commit -m x"
+check ALLOW feature "git -C @W/empty commit -m init"
+check ALLOW feature "git -C @W/develop status"
+check ALLOW feature "git -C @W/develop log --oneline"
+check ALLOW feature "cd @W/develop && git pull"
+check ALLOW feature "cd \$REPO && git status"
+check ALLOW feature "git -C . commit -m x"
 
 echo "--- 秘密情報 ---"
 check DENY plain "cat .env"

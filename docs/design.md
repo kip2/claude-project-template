@@ -217,6 +217,18 @@ bash ~/.claude/skills/new-project/scripts/github-setup.sh [--private] [リポジ
 | 引用符（`'` `"`）とバックスラッシュを取り除く | `"gh" pr merge`、`g''h pr merge`、`\gh pr merge` → `gh pr merge` | 引用符で区切るだけでルールに当たらない |
 | コマンドのパスを取り除く | `/usr/bin/gh`、`/usr/bin/git` → `gh`、`git` | フルパスで書くとルールに当たらない |
 | git の全体オプションを取り除く | `git -C dir push`、`git -c x=y push`、`git --no-pager push` → `git push` | push と判定されず、main / develop の確認と GitHub 側の保護の確認を飛ばす。権限ルールの確認も出ない |
+| 全体オプションの値が引用符で囲まれていれば、先に 1 語にまとめる | `git -C "a b" push -f` → `git push -f` | 空白で値が分かれて `git b push` の形になり、push と判定されない |
+
+#### 操作先のブランチ（2026-12-10、Q-009）
+
+main / develop での commit・rebase などの禁止は、もともとセッションの作業フォルダ（入力の `cwd`）のブランチだけで判定していた。そのため `git -C <develop のチェックアウト> rebase …` や `cd <develop のチェックアウト> && git commit …` は止まらなかった（commit は `.githooks/pre-commit` が止めるが、rebase には守りがなかった）。
+
+- commit / rebase / merge / cherry-pick / revert / am / push を含むコマンドで、`cd` / `pushd` か `-C` / `--git-dir` があるときは、元のコマンドを引用符を解きながら語に分け、操作先を追う。
+  - `cd <パス>` は、`&&`・`;`・`|`・改行のあとの git にも効くものとして扱う。
+  - `git -C <パス>`（複数の `-C` は順に重ねる）と `--git-dir <パス>` を見る。相対パスは `cwd`（または直前の `cd` の先）を起点に解く。
+- 操作先が main / develop なら、`cwd` のときと同じ扱い・同じ文言で止める（コミットが 1 つもないリポジトリの最初のコミットは許可）。リベース中で HEAD が切り離されているときは、リベース前のブランチで判定する。
+- 安全側に倒すもの：パスが存在しない、git のリポジトリでない、ブランチが読めない、`~` や `$` が入っていて展開できない、引数のない `cd`。これらは止める（絶対パスで書き直せば通る）。
+- `cwd` での判定はそのまま残す（作業フォルダが develop なら、`cd <作業ブランチ>` しても止まる）。
 
 - 正規化はルールに当たる範囲を広げるだけで、狭めない（引用符の中の文字も、もともと正規表現の対象だった）。
 - `git -c` で設定を渡す書き方のうち、フックの場所（`core.hooksPath`）・認証情報（`credential`）・push 先（`insteadOf`、`url`）を変えるものは止める。正規化で `-c` が消える前の、元のコマンドで調べる。
