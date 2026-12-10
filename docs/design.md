@@ -123,6 +123,18 @@
 | 禁止（追加） | `gh auth token`・`gh auth login`・`gh auth logout`、`gh secret`、`gh api` の書き込み（`-X` / `--method` で GET 以外）、`gh release delete`、`gh workflow run`、`gh repo set-default`、`gh ruleset`、`git remote add` / `set-url`、`git config credential.*` |
 | 禁止（今までどおり） | PR のマージ、リポジトリの削除・設定変更、ブランチ保護を変える API、強制 push、main / develop への push |
 
+### 6.5.1 サンドボックスの外で動かすコマンド（プロジェクトの設定）
+
+サンドボックスの中では `~/.config/gh` が隠されるため、gh に GitHub の認証が渡らない。GitHub と通信するコマンドは、雛形のプロジェクト用の設定（`global/skills/new-project/template-claude/settings.json`）の `sandbox.excludedCommands` に挙げて、サンドボックスの外で動かす。ユーザー全体の設定（`global/settings.json`）には `sandbox` の欄がない。
+
+| 区分 | コマンド |
+|---|---|
+| git の通信 | `git push` / `git fetch` / `git pull` |
+| gh（PR・Actions） | `gh auth status`、`gh pr create` / `view` / `list` / `checks` / `comment` / `edit` / `ready`、`gh run view` |
+| gh（イシュー） | `gh issue create` / `view` / `list` / `comment` / `edit`（create・list・comment・edit は 2026-12-10 から。Q-013） |
+
+`gh issue close` / `delete` / `transfer` / `lock` などは入れない。`gh *` のような広い指定もしない。
+
 ### 6.6 その他
 
 - **pre-push でのシークレット検査**：`.githooks/pre-push` で gitleaks を動かす。GitHub 側の push 保護と二重にする。gitleaks のインストールと `.githooks` の変更はユーザーが行う。

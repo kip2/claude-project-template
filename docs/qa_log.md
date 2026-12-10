@@ -184,3 +184,18 @@
     - 「付けない」なら、README のライセンスの節を「ライセンスは未定」にする。
     - Rust・Node のプロジェクトなら、`Cargo.toml` / `package.json` の license 欄も合わせる。
   - 詳細は [design.md](design.md) の 4 章。
+
+## Q-013: プロジェクトのサンドボックスの外で gh issue を使えるようにする（2026-12-10）
+
+- **相談**: pin-memo で GitHub のイシューを作ろうとしたが、サンドボックスの中では `~/.config/gh` が隠されるため、gh に GitHub の認証が渡らなかった。雛形のプロジェクト用の設定の `sandbox.excludedCommands` には `gh pr create` などはあるが、`gh issue` は `view` しかなかった。
+- **回答/検討**:
+  - 安全設定を緩める変更。サンドボックスの外で動くコマンドは、ファイルやネットワークの制限を受けない。
+  - 足すコマンドは、イシューを作る・読む・コメントする・直すものに絞る。閉じる・消す・移す・ロックするものは入れない。
+  - ユーザー全体の設定（`global/settings.json`）には `sandbox` の欄がない。`excludedCommands` があるのは、雛形のプロジェクト用の設定（`global/skills/new-project/template-claude/settings.json`）だけ。`strict-settings.json` には `excludedCommands` がないので触らない。
+  - 安全フック（`guard-bash.sh`）は `gh issue create` / `view` / `list` / `comment` / `edit` を止めない（確かめ済み）。
+- **決定**:
+  - ユーザーが「gh issue を許可する」と決めた（明示の OK）。
+  - 雛形のプロジェクト用の設定の `excludedCommands` の `gh pr ready *` のすぐあとに、`gh issue create *`・`gh issue list *`・`gh issue comment *`・`gh issue edit *` を足した。`gh issue view *` は前からある。
+  - 足さなかったもの: `gh issue close` / `delete` / `transfer` / `lock` など。`global/settings.json` の権限ルール（deny / ask / allow）も変えない。
+  - すでに作ったプロジェクトの `.claude/settings.json` には自動では入らない。
+  - 詳細は [design.md](design.md) の 6.5.1。
