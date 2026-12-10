@@ -20,6 +20,7 @@
 
 ### 変更
 
+- 2026-12-10: 雛形のプロジェクト用の設定（`global/skills/new-project/template-claude/settings.json`）の `sandbox.excludedCommands` に `gh issue create *`・`gh issue list *`・`gh issue comment *`・`gh issue edit *` を追加（`gh issue view *` は既存）。サンドボックスの中では gh に GitHub の認証が渡らず、イシューを作れなかったため。安全設定を緩める変更で、ユーザーの明示の OK 済み。`close`・`delete`・`transfer`・`lock` は入れない。ユーザー全体の設定（`global/settings.json`）には `sandbox` の欄がないので変えていない（Q-013）。
 - 2026-12-10: `github-setup.sh` の「6. GitHub の設定」に「マージしたら元のブランチを自動で消す」（`delete_branch_on_merge=true`）を追加。`protect-existing-repos.sh` も、既存の Public リポジトリ（アーカイブ済み・fork を除く）でこの設定がオフのものをオンにするようにした（オン済みは飛ばす）。PR をマージしても作業ブランチが GitHub に残っていたため。
 - 2026-10-24: line-bot で行っていた相談の記録（`docs/setup_plan.md`、`docs/qa_log_line-bot.md`）を、このリポジトリに移した。
 - 2026-10-24: `/new-project` の手順を、`.githooks` の作成と `git config core.hooksPath` をユーザーが行う形に変更（Claude はサンドボックスと安全設定により行えないため）。雛形の `.gitignore` に、サンドボックスの目印のファイルを追加。
