@@ -210,5 +210,6 @@
 - **決定**:
   - ユーザーが「禁止」と決めた。コメントを書くことは今までどおり許す。消すことだけを止める。
   - `global/settings.json` の deny に `Bash(gh issue comment *--delete-last*)`・`Bash(gh pr comment *--delete-last*)` を足した。
-  - `global/hooks/guard-bash.sh` に、`gh ... (issue|pr) comment ... --delete-last` を止める check を足し、`test-guard.sh` にテスト（止める 5 件・止めない 2 件）を足した。
+  - `global/hooks/guard-bash.sh` に、`gh ... (issue|pr) comment ... --delete-last` を止める check を足し、`test-guard.sh` にテスト（止める 8 件・止めない 3 件）を足した。`$( … )`・バッククォート・`( … )` の中でも止まるよう、終わりの条件はまわりの gh の check と同じ `([^[:alnum:]_-]|$)` にした（PR #10 のレビュー）。
+  - 既知の弱み。別に直す: 行の継続（`\` と改行）を挟むと安全フックで止まらない（`--delete-last` に限らず、ほかの check にも共通の、前からある弱み）。
   - 詳細は [design.md](design.md) の 6.5。
