@@ -213,3 +213,18 @@
   - `global/hooks/guard-bash.sh` に、`gh ... (issue|pr) comment ... --delete-last` を止める check を足し、`test-guard.sh` にテスト（止める 8 件・止めない 3 件）を足した。`$( … )`・バッククォート・`( … )` の中でも止まるよう、終わりの条件はまわりの gh の check と同じ `([^[:alnum:]_-]|$)` にした（PR #10 のレビュー）。
   - 既知の弱み。別に直す: 行の継続（`\` と改行）を挟むと安全フックで止まらない（`--delete-last` に限らず、ほかの check にも共通の、前からある弱み）。
   - 詳細は [design.md](design.md) の 6.5。
+
+## Q-015: 並行する PR がぶつかる。まとめ用ブランチ（batch/〜）と記録の 1 件 1 ファイル化（2026-12-11）
+
+- **相談**: pin-memo で並行した PR が毎回ぶつかり、そのたびにユーザーが複数の PR をマージしていた。ユーザーの言葉は「毎回コンフリクトしてるので仕組みも変えたい」「毎回複数の PR を承認が面倒。どうせ最後しか見ないので、複数あるときは develop 以外のブランチに自動でまとめてもらえないか。それを一括でまとめて develop に入れよう」。
+- **回答/検討**:
+  - ぶつかる原因は、どの PR も Q&A ログと CHANGELOG の同じ場所（末尾・`[Unreleased]`）に書き足すこと。1 件 1 ファイルにすれば、別々のファイルになりぶつからない。
+  - 一覧は手で書くとまたぶつかるので、スクリプトで作る（A 案）。CI で最新かを確かめる。生成した一覧がぶつかっても、作り直すだけで直る。
+  - マージを Claude に任せるのは安全ルールを緩める変更。任せるのは batch/〜 向けだけにし、develop・main へのマージは人に残す。条件（向き先・CI）は安全フックが GitHub に問い合わせて確かめる。
+  - このリポジトリの `guard-bash.sh` は `gh pr merge` を一律に止めていた（`~/.claude` に入っている版にある「自動化の対象のリポジトリ」の develop 向けの例外は、まだこちらに入っていない）。今回は batch/ 向けの例外だけを足した。
+- **決定**（ユーザーが選んだもの）:
+  1. 記録を 1 件 1 ファイルに: Q&A は `docs/qa/Q-XXX.md`、変更履歴は `changes/<ブランチ名>.md`。リリースのときに `scripts/collect-changes.sh` で CHANGELOG へまとめてかけらを消す。
+  2. 一覧は自動で作る（A 案）: `scripts/gen-qa-index.sh` で `docs/04_qa_log.md` を作り、雛形の CI（`.github/workflows/docs.yml`）で `--check` する。
+  3. まとめ用ブランチ: 並行する作業があるときは `batch/<名前>` を develop から切り、小さな PR は batch へ向ける。CI が通り、レビューで「直すべき」が 0 なら Claude が batch へマージしてよい。batch → develop の PR はユーザーがマージする。
+  4. pin-memo とテンプレートの両方に入れる（pin-memo は別の作業で行う）。
+- **反映先**: [design.md](design.md) の 7 章、雛形（`global/skills/new-project/template/` の CLAUDE.md・`docs/development.md`・`docs/qa/`・`changes/`・`scripts/`・`.github/workflows/docs.yml`）、`global/hooks/guard-bash.sh`（`batch_merge_gate`）、`global/settings.json`（deny から `gh pr merge` を外した）、`test-guard.sh`。

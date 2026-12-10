@@ -51,7 +51,6 @@
       "Bash(git checkout .)",
       "Bash(git checkout -- .)",
       "Bash(git restore .)",
-      "Bash(gh pr merge *)",
       "Bash(gh repo delete *)",
       "Bash(gh repo edit *)",
       "Bash(gh api *branches*protection*)",
