@@ -199,3 +199,17 @@
   - 足さなかったもの: `gh issue close` / `delete` / `transfer` / `lock` など。`global/settings.json` の権限ルール（deny / ask / allow）も変えない。
   - すでに作ったプロジェクトの `.claude/settings.json` には自動では入らない。
   - 詳細は [design.md](design.md) の 6.5.1。
+
+## Q-014: gh のコメントの削除（--delete-last）を禁止する（2026-12-10）
+
+- **相談**: pin-memo の PR #12 のレビューで、`gh issue comment *`・`gh pr comment *` を動かせるようにすると、`--delete-last`（自分の最後のコメントを消す。`--yes` で確認も飛ばせる）も含まれてしまうと指摘された。消したコメントは戻せない。
+- **回答/検討**:
+  - どのプロジェクトでも危ない操作なので、ユーザー全体の層（`global/`）で止める。安全ルールを締める変更。
+  - 権限ルールの `*` は引数の途中にも当たるので、`Bash(gh pr comment *--delete-last*)` で `gh pr comment 12 --delete-last --yes` に当たる。ただし `gh -R owner/repo pr comment ...` のように前置きのオプションがある形には当たらないため、安全フックでも止める。
+  - 安全フックは引用符を取り除いてから調べるので、本文に `--delete-last` と書いたコメントも止まる（`-- ` の付かない「delete-last」という言葉は止めない）。安全側に倒れるだけなので受け入れる。
+- **決定**:
+  - ユーザーが「禁止」と決めた。コメントを書くことは今までどおり許す。消すことだけを止める。
+  - `global/settings.json` の deny に `Bash(gh issue comment *--delete-last*)`・`Bash(gh pr comment *--delete-last*)` を足した。
+  - `global/hooks/guard-bash.sh` に、`gh ... (issue|pr) comment ... --delete-last` を止める check を足し、`test-guard.sh` にテスト（止める 8 件・止めない 3 件）を足した。`$( … )`・バッククォート・`( … )` の中でも止まるよう、終わりの条件はまわりの gh の check と同じ `([^[:alnum:]_-]|$)` にした（PR #10 のレビュー）。
+  - 既知の弱み。別に直す: 行の継続（`\` と改行）を挟むと安全フックで止まらない（`--delete-last` に限らず、ほかの check にも共通の、前からある弱み）。
+  - 詳細は [design.md](design.md) の 6.5。

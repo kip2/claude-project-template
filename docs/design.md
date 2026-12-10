@@ -120,7 +120,7 @@
 |---|---|
 | 許可（読み取りだけ） | `gh pr view` / `gh pr list` / `gh pr checks` / `gh run view` / `gh issue view` |
 | 確認を出す | `git push`（作業ブランチだけ）、`gh pr create`、`gh pr comment`、`gh pr edit`、`gh pr ready` |
-| 禁止（追加） | `gh auth token`・`gh auth login`・`gh auth logout`、`gh secret`、`gh api` の書き込み（`-X` / `--method` で GET 以外）、`gh release delete`、`gh workflow run`、`gh repo set-default`、`gh ruleset`、`git remote add` / `set-url`、`git config credential.*` |
+| 禁止（追加） | `gh auth token`・`gh auth login`・`gh auth logout`、`gh secret`、`gh api` の書き込み（`-X` / `--method` で GET 以外）、`gh release delete`、`gh workflow run`、`gh repo set-default`、`gh ruleset`、`git remote add` / `set-url`、`git config credential.*`、コメントの削除（`gh issue comment` / `gh pr comment` の `--delete-last`。2026-12-10 から。安全フックでも、`gh -R owner/repo` のような前置きのオプションや `&&` の途中にあっても止める。消したコメントは戻せないため。コメントを書くことは今までどおり） |
 | 禁止（今までどおり） | PR のマージ、リポジトリの削除・設定変更、ブランチ保護を変える API、強制 push、main / develop への push |
 
 ### 6.5.1 サンドボックスの外で動かすコマンド（プロジェクトの設定）
