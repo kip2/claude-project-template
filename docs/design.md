@@ -107,6 +107,7 @@
 | Actions の既定の権限を読み取りのみにする。Actions による PR の作成・承認を許可しない | Settings → Actions → General | ワークフロー経由で権限が広がるのを防ぐ |
 | 既定のブランチを develop にする | Settings → General | PR の向き先の間違いを防ぐ |
 | 自動マージをオフにする | Settings → General | Claude が PR に自動マージを仕込めないようにする |
+| マージしたら元のブランチを自動で消す（Automatically delete head branches） | Settings → General | マージ済みの作業ブランチが GitHub に残り続けないようにする（2026-12-10 から。セットアップのスクリプトが入れる。6.10） |
 | メールアドレスを含む push を拒否する | 個人の Settings → Emails | 個人のメールアドレスの公開を防ぐ |
 
 これらは `/new-project` の手順に入れ、`/safety-rules` の点検で確認できるものは確認する。
@@ -157,7 +158,7 @@ bash ~/.claude/skills/new-project/scripts/github-setup.sh [--private] [リポジ
 | 3. 上げる内容の確認 | リポジトリ（`owner/名前`）・公開範囲・ファイルの一覧を表示し、Enter で進む | 同じ |
 | 4. リポジトリの作成 | 管理用トークンで作成し、origin を足す | `--private` で作る |
 | 5. 最初の push | main と develop を Claude 用のトークンで push する。失敗したら「Claude 用のトークンが All repositories になっているか」を表示して、Enter でやり直す | 同じ |
-| 6. GitHub の設定 | ruleset、シークレットスキャンの push 保護、Actions の権限、既定のブランチ、自動マージ | ruleset と push 保護は試して、断られたら飛ばす |
+| 6. GitHub の設定 | ruleset、シークレットスキャンの push 保護、Actions の権限、既定のブランチ、自動マージのオフ、マージしたら元のブランチを自動で消す（`delete_branch_on_merge`。2026-12-10 から） | ruleset と push 保護は試して、断られたら飛ばす |
 | 7. 確認 | `check-remote-protection.sh` を Claude 用のトークンで実行する | 「GitHub 側の保護なし」と表示する |
 
 - **管理用のトークン**（2026-12-09 から。それまでは一時フォルダへの `gh auth login --web`）：
@@ -166,7 +167,7 @@ bash ~/.claude/skills/new-project/scripts/github-setup.sh [--private] [リポジ
     |---|---|
     | リポジトリの作成（`POST /user/repos`） | Administration（書き込み）。ドキュメントでは「Repository creation」の欄にも出ている（6.9） |
     | ruleset の登録（`POST /repos/{owner}/{repo}/rulesets`） | Administration（書き込み） |
-    | リポジトリの設定の変更（既定のブランチ・自動マージ・シークレットスキャン。`PATCH /repos/{owner}/{repo}`） | Administration（書き込み） |
+    | リポジトリの設定の変更（既定のブランチ・自動マージ・ブランチの自動削除・シークレットスキャン。`PATCH /repos/{owner}/{repo}`） | Administration（書き込み） |
     | Actions の権限（`PUT .../actions/permissions/workflow`） | Administration（書き込み） |
     | リポジトリの一覧・ruleset の一覧・ブランチのルールの読み取り | Metadata（読み取り） |
   - 保存先はキーリング：`secret-tool store --label="GitHub admin token (github-setup)" service github-setup account admin`（ユーザーが自分のターミナルで、トークンを貼り付けて入れる）。gh 自身のキーリングの項目とは別なので、Claude 用のトークンのログインを上書きしない。
@@ -189,6 +190,7 @@ bash ~/.claude/skills/new-project/scripts/github-setup.sh [--private] [リポジ
     | 状態が読めない | 何もしない |
   - **develop がないリポジトリ**にもかける。ruleset は名前（`refs/heads/develop`）で当たるので、ブランチがなくても害はなく、あとで作った develop も守られる。ブランチのルールの API もブランチがなくてもよい（GitHub のドキュメント：「The branch does not need to exist」）。あとから develop を push で作るときに PR 必須に断られるかは確かめていない（6.9）。断られたら GitHub の画面で作る。
   - **既定のブランチが main / develop でないもの**（master など）にもかけるが、既定のブランチ自体は守られない、と一覧に出す。
+  - **マージしたら元のブランチを自動で消す（`delete_branch_on_merge`。2026-12-10 から）**：ruleset と同じ対象（Public。アーカイブ済みと fork は除く。`--include-forks` で fork も）について、`GET repos/{owner}/{repo}` の `delete_branch_on_merge` を読み、オフのものを一覧に出す。ruleset と同じ確認（Enter）のあと、管理用トークンで `PATCH repos/{owner}/{repo}`（`delete_branch_on_merge=true`）を流し、読み直して確かめる。オン済み・読めないものは何もしない。保護済みで ruleset を登録しないリポジトリも、この設定の対象にする。結果は「入れた・飛ばした・失敗」の件数と、失敗の一覧で出す。
 - **Claude に実行させない・管理用トークンを使わせない守り**：
   - 2 つのスクリプト自身が、環境変数 `CLAUDECODE` があれば何もせずに終了する。
   - 安全フックと権限ルールで、2 つのスクリプトの実行を止める。

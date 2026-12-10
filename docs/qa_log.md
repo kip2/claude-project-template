@@ -139,3 +139,16 @@
   - 確認を残す: `git checkout --`、`git restore`（コミットしていない変更が消える）、`git stash drop` / `clear`、`git config`、push、PR の作成。
   - 雛形の CLAUDE.md の「事前確認が必要」から commit を外した。
   - 上の穴は、ユーザーの選択で「フックを直す」。安全フックが `git -C` / `--git-dir` と `cd` の先のブランチも見て、main / develop なら `cwd` のときと同じく止める。パスが存在しない・ブランチが読めない・`~` や `$` で展開できないときは止める（安全側）。引用符で囲んだ全体オプションの値も 1 語として扱う。詳細は [design.md](design.md) の 6.11。テストは 248 件。
+
+## Q-010: マージしたら元のブランチを GitHub で自動で消す（2026-12-10）
+
+- **相談**: pin-memo などで、PR をマージしても作業ブランチが GitHub に残っていた。
+- **回答/検討**:
+  - 調べると、セットアップのスクリプト（`github-setup.sh`）がリポジトリに入れる設定に、`delete_branch_on_merge`（Settings → General の「Automatically delete head branches」）がなかった。新しいリポジトリでは既定でオフ。
+  - 変更は `PATCH /repos/{owner}/{repo}` で、管理用トークン（Administration の書き込み）で行える。新しい権限は要らない。無料プランの Private でも使える。
+  - 消えるのは PR の元（head）のブランチだけ。main / develop は PR の向き先（base）で、ruleset の削除禁止もあるので消えない。消えたブランチは PR の画面から戻せる。
+- **決定**:
+  - ユーザーが「入れて」と決めた。
+  - 新しいリポジトリ：`github-setup.sh` の「6. GitHub の設定」に足す（Private でも飛ばさない。断られたら失敗として出す）。
+  - 既存のリポジトリ：`protect-existing-repos.sh` に足す。対象の選び方は ruleset と同じ（Public。アーカイブ済み・fork は除く）。オン済みは飛ばし、結果は「入れた・飛ばした・失敗」で出す。
+  - 詳細は [design.md](design.md) の 6.4・6.10。

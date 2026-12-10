@@ -18,6 +18,7 @@
 
 ### 変更
 
+- 2026-12-10: `github-setup.sh` の「6. GitHub の設定」に「マージしたら元のブランチを自動で消す」（`delete_branch_on_merge=true`）を追加。`protect-existing-repos.sh` も、既存の Public リポジトリ（アーカイブ済み・fork を除く）でこの設定がオフのものをオンにするようにした（オン済みは飛ばす）。PR をマージしても作業ブランチが GitHub に残っていたため。
 - 2026-10-24: line-bot で行っていた相談の記録（`docs/setup_plan.md`、`docs/qa_log_line-bot.md`）を、このリポジトリに移した。
 - 2026-10-24: `/new-project` の手順を、`.githooks` の作成と `git config core.hooksPath` をユーザーが行う形に変更（Claude はサンドボックスと安全設定により行えないため）。雛形の `.gitignore` に、サンドボックスの目印のファイルを追加。
 
