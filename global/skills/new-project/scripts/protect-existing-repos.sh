@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 自分の既存の Public リポジトリに、新しいプロジェクトと同じ設定を入れる。一回きりの作業用。
+# 自分の既存の Public リポジトリに、新しいプロジェクトと同じ設定を入れる。入れ済みのものは飛ばすので、何度実行してもよい。
 #   - main / develop の保護（ruleset）がないものに、同じ ruleset（protect-main-develop）をかける
 #   - 「マージしたら元のブランチを自動で消す」（delete_branch_on_merge）がオフのものを、オンにする
 # ユーザーが自分のターミナルで実行する（Claude には実行させない）。
@@ -8,8 +8,7 @@
 #   --include-forks: fork したリポジトリも対象にする（既定は対象外）
 #
 # Claude 用のトークンを「All repositories」にすると、保護のない古いリポジトリにも push できるようになる。
-# その前に（または直後に）これを 1 回実行して、古いリポジトリにも GitHub 側の保護をかけておく。
-# 何度実行してもよい（入れ済みのものは飛ばす）。
+# その前に（または直後に）これを実行して、古いリポジトリにも GitHub 側の保護をかけておく。
 # 管理用トークンは github-setup.sh と同じもの（キーリング）を使う。
 # 設計は claude-project-template の docs/design.md の 6.10。
 
@@ -28,7 +27,7 @@ die() { printf '  \033[31m✗\033[0m %s\n' "$*" >&2; exit 1; }
 pause() { read -r -p "  $1 [Enter で続ける / Ctrl+C で中止] " _ || die "入力がないため中止しました"; }
 
 usage() {
-  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
   exit 0
 }
 
@@ -137,7 +136,11 @@ show "同じ名前の ruleset があるが、有効になっていない（GitHu
 show "状態が読めない（何もしない）" "${unknown_list[@]}"
 echo
 echo "  [マージしたら元のブランチを自動で消す（delete_branch_on_merge）]"
-echo "  （対象はブランチ保護と同じ。Private・アーカイブ済み・fork は上と同じく何もしない）"
+if [ "$include_forks" = yes ]; then
+  echo "  （対象はブランチ保護と同じ。Private・アーカイブ済みは何もしない。fork は --include-forks なので対象）"
+else
+  echo "  （対象はブランチ保護と同じ。Private・アーカイブ済み・fork は何もしない）"
+fi
 show "オンにするもの" "${del_targets[@]}"
 show "オン済み（何もしない）" "${del_done_list[@]}"
 show "状態が読めない（何もしない）" "${del_unknown_list[@]}"
@@ -155,7 +158,13 @@ fi
 if [ ${#del_targets[@]} -gt 0 ]; then
   echo "  オンにする設定: PR をマージしたら、元のブランチを GitHub 上で自動で消す（main / develop は消さない）。"
 fi
-pause "上の「保護をかけるもの」に ruleset をかけ、「オンにするもの」の設定をオンにしてよければ"
+if [ ${#targets[@]} -gt 0 ] && [ ${#del_targets[@]} -gt 0 ]; then
+  pause "上の「保護をかけるもの」に ruleset をかけ、「オンにするもの」の設定をオンにしてよければ"
+elif [ ${#targets[@]} -gt 0 ]; then
+  pause "上の「保護をかけるもの」に ruleset をかけてよければ"
+else
+  pause "上の「オンにするもの」の設定をオンにしてよければ"
+fi
 
 # ============================================================
 step "3. ruleset の登録"

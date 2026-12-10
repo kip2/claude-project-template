@@ -29,6 +29,11 @@
 - 2026-11-01: `/new-project` の GitHub の手順を、`github-setup.sh` を使う形に変更。Private も選べるようにした。
 - 2026-12-09: `github-setup.sh` からブラウザでの操作をなくした。管理用の操作は、キーリングに保存した管理用のトークン（Fine-grained PAT、All repositories、Administration の読み書き）で行う（ブラウザでの一時ログインをやめた）。Claude 用のトークンを All repositories にする運用に変え、新しいリポジトリをトークンの対象に足す手順（ブラウザ）を削除。push に失敗したら、Claude 用のトークンが All repositories になっているかを案内する。README に「管理用のトークン」を追加。
 - 2026-12-10: ローカルの git の 4 操作を確認なしにした（ユーザーの明示的な指示）。ユーザー全体の `settings.json` の ask から `git rm`・`git branch -d`・`git rebase` を、雛形の `.claude/settings.json` の ask から `git commit` を外した。雛形の CLAUDE.md の「事前確認が必要」から commit を外した。`git rm -r` / `-f`・`branch -D`・`reset --hard`・強制 push などの禁止と、`git checkout --`・`git restore`・`git stash drop` / `clear`・`git config`・push・PR の作成の確認はそのまま。rebase の守りを確認に頼らないよう、安全フックを直した（下の「セキュリティ」）。
+- 2026-12-10: 雛形の README の節を決めた（概要・主な機能・動作環境・セットアップとビルド・使い方・テスト・ドキュメント一覧・ブランチ運用・Claude Code の起動方法）。主な機能〜テストは、実装前は「（実装したら書く）」を置き、書き方の例を HTML コメントで添える。雛形の CLAUDE.md に、機能・セットアップ・テストの方法が変わったら README も更新すること、作業の終わりに README の「主な機能」「動作環境」「セットアップとビルド」「使い方」「テスト」が実装と合っているかを見ることを足した。pin-memo で、実装し終えたのに README が雛形のまま残ったため（Q-011）。
+
+### 修正
+
+- 2026-12-10: PR #6 のレビューの指摘の直し（PR #6 の 7c3b7a2）が、push の前にマージされてマージに入っていなかったので入れ直した（このリポジトリには 982b579 として入れ直した）。既存リポジトリ用のスクリプトの `--help` の表示範囲、fork の表示、確認の文の書き分け、README の 2 か所と `docs/design.md` 6.10 の見出し（「1 回」「一回きり」→「何度実行してもよい」）。あわせて、同じスクリプトの冒頭の説明に残っていた「一回きりの作業用」「1 回実行して」をなくし、「入れ済みのものは飛ばすので、何度実行してもよい」が `--help` に出るようにした。
 
 ### セキュリティ
 

@@ -48,6 +48,7 @@
 | `core.hooksPath` は `.githooks` にだけ設定できる | git のフックを Claude が外せないようにするため |
 | `.githooks` の作成と `git config core.hooksPath .githooks` はユーザーが行う | ユーザー全体で `Edit(./.githooks/**)` を拒否しているため、サンドボックスがそのパスを塞ぎ、Claude は作れない。また、サンドボックスは `.git/config` への書き込みを保護している。どちらも、Claude が git のフックを外せないようにする仕組みとして意図どおり |
 | 雛形の `.gitignore` に「サンドボックスの目印」（`.bashrc`、`.gitconfig`、`.vscode` など）を入れる | サンドボックスは書き換えを禁止したファイルを空の特殊ファイルで塞ぐ。git がこれを拾うと `git add -A` が失敗するため |
+| 雛形の README は節の順を決めておく：概要 → 主な機能 → 動作環境 → セットアップとビルド → 使い方 → テスト → ドキュメント一覧 → ブランチ運用 → Claude Code の起動方法。主な機能〜テストは実装前は「（実装したら書く）」を置き、書き方の例を HTML コメントで添える。雛形の CLAUDE.md で、機能・セットアップ・テストが変わったら README も更新し、作業の終わりに README の「主な機能」「動作環境」「セットアップとビルド」「使い方」「テスト」が実装と合っているかを見るようにした | pin-memo で、実装し終えたのに README が雛形のまま（何のアプリか・ビルドとテストの方法がない）で残ったため（Q-011） |
 | PR のマージ、リポジトリの削除・設定変更、ブランチ保護の変更は Claude に禁止 | 取り込みや公開範囲・保護の判断は人が行うため |
 | 権限チェックを飛ばすモードを禁止 | すべての確認が素通りになるため |
 | テンプレートリポジトリは Public にする | 無料プランで GitHub のブランチ保護を使うため |
@@ -174,7 +175,7 @@ bash ~/.claude/skills/new-project/scripts/github-setup.sh [--private] [リポジ
   - スクリプトは `secret-tool lookup service github-setup account admin` で読み、シェル変数（export しない）に入れる。管理用の gh の呼び出しにだけ `GH_TOKEN=` で渡す。
   - 見つからない・GitHub に入れない（期限切れ・取り消し）ときは、作り方と保存のコマンドを表示して中止する。ブラウザでのログインに戻す道は残さない（2 つの道を保守しないため）。
   - 期限はユーザーが決める。切れたら同じ手順で作り直して保存し直す。
-- **既存のリポジトリの保護（`protect-existing-repos.sh`。一回きり）**：Claude 用のトークンを All repositories にすると、保護のない古いリポジトリにも push が届く。安全フックの push 前の確認で止まるが、GitHub 側にも保護をかけておく。
+- **既存のリポジトリの保護とブランチの自動削除（`protect-existing-repos.sh`。入れ済みのものは飛ばすので、何度実行してもよい）**：Claude 用のトークンを All repositories にすると、保護のない古いリポジトリにも push が届く。安全フックの push 前の確認で止まるが、GitHub 側にも保護をかけておく。
   ```
   bash ~/.claude/skills/new-project/scripts/protect-existing-repos.sh [--include-forks]
   ```
