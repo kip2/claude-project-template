@@ -123,3 +123,19 @@
     4. guard-bash.sh：こちらは `secret-tool` の禁止を 1 行足し、セットアップスクリプトの 2 行に `protect-existing-repos` を足した（`GH_TOKEN=` などの禁止の近く）。b32e5b6 は別の場所を変えるので衝突しないが、自動化の対象のリポジトリでも、この 2 つは止めたままにする。
     5. settings.json：こちらは deny に `protect-existing-repos.sh` と `secret-tool` を足した。b32e5b6 は `gh pr merge` の deny と `git push` / `gh pr create` の ask を外す。外すのはそれだけで、こちらの足したものは残すこと。
     6. README：こちらは「Claude 用のトークン」「管理用のトークン」の節と、ファイルの木の `scripts/` の行を変えた。b32e5b6 は木の `hooks/` の行・入れ方の表・戻し方を変える。近いが重ならない。
+
+## Q-009: ローカルの git の安全な操作を確認なしにする（2026-12-10）
+
+- **相談**: `git commit`・`git rebase`・`git branch -d`・`git rm` で毎回確認が出て、作業が止まる。ローカルで元に戻せる操作は確認なしにしたい。
+- **回答/検討**:
+  - 4 つとも、git の履歴（コミット・reflog）から元に戻せる。`git branch -d` はマージ済みのブランチしか消さない。`git rm`（1 ファイル）は、コミット済みなら履歴から戻せる。
+  - 安全設定を緩める変更だが、ユーザーが明示して了承した。
+  - 安全フックには、この 4 つを一律に止める・確認する行はない（main / develop での commit・rebase の禁止、`git commit -n`、`git rm -r` / `-f` の禁止だけ）。
+  - **レビューで見つかった穴**（pin-memo の PR #6 のレビュー）: 安全フックは、main / develop かを `cwd` のブランチだけで判定していた。`git -C <develop> rebase …`・`cd <develop> && git rebase …` は止まらない。commit は `.githooks/pre-commit` が止めるが、rebase は `git rebase *` の確認だけが守りだったので、確認を外すと守りがなくなる。
+  - 加えて、`git -C "空白 入り" push -f` のように全体オプションの値を引用符で囲むと、正規化で値が分かれ、強制 push などの判定をすり抜けていた。
+- **決定**:
+  - 確認なしにする（ask から外す）: `git commit`、`git rebase`、`git branch -d`、`git rm`。ユーザー全体の `settings.json` と、雛形の `.claude/settings.json`（`git commit` があった）から外す。
+  - 禁止のまま: `git rm -r` / `-rf` / `-f`、強制 push、`reset --hard`、`clean`、`branch -D`、`checkout .`・`restore .`、`--no-verify`、認証情報まわり、main / develop での commit・rebase。
+  - 確認を残す: `git checkout --`、`git restore`（コミットしていない変更が消える）、`git stash drop` / `clear`、`git config`、push、PR の作成。
+  - 雛形の CLAUDE.md の「事前確認が必要」から commit を外した。
+  - 上の穴は、ユーザーの選択で「フックを直す」。安全フックが `git -C` / `--git-dir` と `cd` の先のブランチも見て、main / develop なら `cwd` のときと同じく止める。パスが存在しない・ブランチが読めない・`~` や `$` で展開できないときは止める（安全側）。引用符で囲んだ全体オプションの値も 1 語として扱う。詳細は [design.md](design.md) の 6.11。テストは 248 件。

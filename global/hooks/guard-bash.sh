@@ -15,13 +15,18 @@ set -euo pipefail
 
 input="$(cat)"
 cmd="$(jq -r '.tool_input.command // ""' <<<"$input")"
+raw_cmd="$cmd"
 cwd="$(jq -r '.cwd // ""' <<<"$input")"
 [ -d "$cwd" ] || cwd="$PWD"
 
 # 判定の前にコマンドを正規化する（すり抜けへの備え。docs/design.md の 6.11）
 #   flat: 引用符・バックスラッシュとコマンドのパスを取り除く  "gh" / g''h / /usr/bin/gh → gh
 #   cmd : さらに git の全体オプションを取り除く  git -C dir / -c x=y / --no-pager push → git push
-flat="$(printf '%s' "$cmd" | tr -d "\"'\\\\" \
+#   （引用符で囲んだ空白入りの値 git -C "a b" は、先に 1 語にまとめてから取り除く）
+flat="$(printf '%s' "$cmd" \
+  | sed -E -e "s/(-[Cc]|--(git-dir|work-tree|namespace|config-env))([[:space:]]+|=)?\"[^\"]*\"/\1\3Q/g" \
+           -e "s/(-[Cc]|--(git-dir|work-tree|namespace|config-env))([[:space:]]+|=)?'[^']*'/\1\3Q/g" \
+  | tr -d "\"'\\\\" \
   | sed -E 's#(^|[;&|(`[:space:]])[^[:space:];&|(`]*/(gh|git)([[:space:];&|)`]|$)#\1\2\3#g')"
 cmd="$(printf '%s' "$flat" | sed -E -e ':a' \
   -e 's/(^|[;&|(`[:space:]])git[[:space:]]+(-[Cc][[:space:]]*[^[:space:];&|]+|--(git-dir|work-tree|namespace|config-env)([[:space:]]+|=)[^[:space:];&|]+|--[a-z-]+(=[^[:space:];&|]*)?|-[pP])([[:space:]]|$)/\1git\6/' \
@@ -163,6 +168,127 @@ if [ "$branch" = "main" ] || [ "$branch" = "develop" ]; then
   if has 'git[[:space:]]+commit([[:space:]]|$)' && git -C "$cwd" rev-parse --verify -q HEAD >/dev/null 2>&1; then
     deny "いま $branch ブランチにいるため commit は禁止。$PROTECT_MSG"
   fi
+fi
+
+# git -C <パス> や cd <パス> で指した先が main / develop の場合も止める（cwd だけを見るとすり抜けるため）。
+#   生のコマンドを引用符を解きながら語に分け、cd で移った先と git -C / --git-dir の先を追う。
+#   パスが存在しない・ブランチが読めない・~ や $ が入っていて解けないときは止める（安全側）。
+SEP=$'\x1f'
+tokenize() { # tokenize <コマンド> → TOK（区切り ; & | 改行 ( ) ` は SEP）
+  # バイト単位で読む（区切りや引用符はすべて ASCII なので、UTF-8 の文字を壊さない。文字単位より速い）
+  local LC_ALL=C
+  local s="$1" i c q="" w="" inw=0 n
+  n=${#s}
+  TOK=()
+  for ((i = 0; i < n; i++)); do
+    c="${s:i:1}"
+    if [ "$q" = "'" ]; then
+      if [ "$c" = "'" ]; then q=""; else w+="$c"; fi
+      continue
+    fi
+    if [ "$q" = '"' ]; then
+      if [ "$c" = '"' ]; then q=""
+      elif [ "$c" = '\' ] && [ $((i + 1)) -lt "$n" ]; then i=$((i + 1)); w+="${s:i:1}"
+      else w+="$c"; fi
+      continue
+    fi
+    case "$c" in
+      "'" | '"') q="$c"; inw=1 ;;
+      '\')
+        i=$((i + 1))
+        if [ "${s:i:1}" != $'\n' ]; then w+="${s:i:1}"; inw=1; fi ;;
+      ' ' | $'\t')
+        if [ "$inw" = 1 ]; then TOK+=("$w"); w=""; inw=0; fi ;;
+      ';' | '&' | '|' | $'\n' | '(' | ')' | '`')
+        if [ "$inw" = 1 ]; then TOK+=("$w"); w=""; inw=0; fi
+        TOK+=("$SEP") ;;
+      *) w+="$c"; inw=1 ;;
+    esac
+  done
+  if [ "$inw" = 1 ]; then TOK+=("$w"); fi
+  TOK+=("$SEP")
+}
+resolve_dir() { # resolve_dir <起点> <パス> → 絶対パス（解けないときは失敗）
+  case "$2" in '' | - | '~'* | *'$'* | *'`'*) return 1 ;; esac
+  [ -n "$1" ] || return 1
+  (unset CDPATH; cd -- "$1" 2>/dev/null && cd -- "$2" 2>/dev/null && pwd -P)
+}
+branch_of() { # branch_of <パス> → ブランチ名（リベース中は元のブランチ）
+  local b f
+  b="$(git -C "$1" symbolic-ref --short -q HEAD 2>/dev/null || true)"
+  if [ -z "$b" ]; then
+    for f in rebase-merge/head-name rebase-apply/head-name; do
+      f="$(git -C "$1" rev-parse --path-format=absolute --git-path "$f" 2>/dev/null || true)"
+      if [ -n "$f" ] && [ -f "$f" ]; then b="$(sed 's#^refs/heads/##' "$f")"; break; fi
+    done
+  fi
+  printf '%s' "$b"
+}
+check_target() { # check_target <パス（空なら解けない）> <サブコマンド> <コマンド中の指定>
+  local dir="$1" sub="$2" desc="$3" b
+  if [ -z "$dir" ]; then
+    deny "git の操作先（$desc）を確かめられないため止めた（存在しない、または ~ や \$ を展開できない）。絶対パスで指定すること。$PROTECT_MSG"
+  fi
+  if ! git -C "$dir" rev-parse --git-dir >/dev/null 2>&1; then
+    deny "git の操作先（$desc）が git のリポジトリでないため、ブランチを確かめられず止めた"
+  fi
+  b="$(branch_of "$dir")"
+  [ -n "$b" ] || deny "git の操作先（$desc）のブランチを読めないため止めた"
+  if [ "$b" = main ] || [ "$b" = develop ]; then
+    case "$sub" in
+      push) deny "操作先（$desc）が $b ブランチのため push は禁止。$PROTECT_MSG" ;;
+      commit)
+        # コミットが 1 つもないリポジトリの最初のコミットだけは許可（develop を作るため）
+        if git -C "$dir" rev-parse --verify -q HEAD >/dev/null 2>&1; then
+          deny "操作先（$desc）が $b ブランチのため commit は禁止。$PROTECT_MSG"
+        fi ;;
+      *) deny "操作先（$desc）が $b ブランチのため、merge / cherry-pick / revert / am / rebase は禁止。$PROTECT_MSG" ;;
+    esac
+  fi
+}
+
+if has 'git[[:space:]]+(commit|rebase|merge|cherry-pick|revert|am|push)([[:space:]]|$)' \
+   && printf '%s' "$flat" | grep -Eq -- '(^|[;&|(`[:space:]])(cd|pushd)([[:space:]]|$)|[[:space:]](-C|--git-dir)'; then
+  tokenize "$raw_cmd"
+  cur="$cwd"; cur_desc=""   # cd で移った先（解けないときは cur を空にする）
+  seg=()
+  for t in "${TOK[@]}"; do
+    if [ "$t" != "$SEP" ]; then seg+=("$t"); continue; fi
+    [ "${#seg[@]}" -gt 0 ] || continue
+    k=0
+    while [ "$k" -lt "${#seg[@]}" ] && [[ "${seg[k]}" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; do k=$((k + 1)); done
+    if [ "$k" -lt "${#seg[@]}" ] && { [ "${seg[k]}" = cd ] || [ "${seg[k]}" = pushd ]; }; then
+      p=""
+      for ((m = k + 1; m < ${#seg[@]}; m++)); do
+        case "${seg[m]}" in --) ;; -?*) ;; *) p="${seg[m]}"; break ;; esac
+      done
+      cur_desc="cd ${p:-（引数なし）}"
+      if [ -n "$cur" ]; then cur="$(resolve_dir "$cur" "$p" || true)"; fi
+      seg=(); continue
+    fi
+    for ((j = 0; j < ${#seg[@]}; j++)); do
+      [ "${seg[j]##*/}" = git ] || continue
+      dir="$cur"; desc="$cur_desc"; sub=""
+      for ((m = j + 1; m < ${#seg[@]}; m++)); do
+        w="${seg[m]}"; v=""
+        case "$w" in
+          -C | --git-dir) m=$((m + 1)); v="${seg[m]:-}" ;;
+          -C?*) v="${w#-C}" ;;
+          --git-dir=*) v="${w#--git-dir=}" ;;
+          -c | --work-tree | --namespace | --config-env) m=$((m + 1)); continue ;;
+          -*) continue ;;
+          *) sub="$w"; break ;;
+        esac
+        desc="${desc:+$desc → }git ${w%%=*} $v"
+        if [ -n "$dir" ]; then dir="$(resolve_dir "$dir" "$v" || true)"; fi
+      done
+      if [ -n "$desc" ]; then
+        case "$sub" in commit | rebase | merge | cherry-pick | revert | am | push) check_target "$dir" "$sub" "$desc" ;; esac
+      fi
+      break
+    done
+    seg=()
+  done
 fi
 
 # ---- GitHub 側の保護の確認: push / PR 作成の前に、main / develop の保護が有効かを確かめる ----
