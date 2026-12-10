@@ -27,6 +27,7 @@
 - 2026-11-01: 安全フックの時間切れを 10 秒から 30 秒に延長（GitHub への問い合わせのため）。
 - 2026-11-01: `/new-project` の GitHub の手順を、`github-setup.sh` を使う形に変更。Private も選べるようにした。
 - 2026-12-09: `github-setup.sh` からブラウザでの操作をなくした。管理用の操作は、キーリングに保存した管理用のトークン（Fine-grained PAT、All repositories、Administration の読み書き）で行う（ブラウザでの一時ログインをやめた）。Claude 用のトークンを All repositories にする運用に変え、新しいリポジトリをトークンの対象に足す手順（ブラウザ）を削除。push に失敗したら、Claude 用のトークンが All repositories になっているかを案内する。README に「管理用のトークン」を追加。
+- 2026-12-10: ローカルの git の 4 操作を確認なしにした（ユーザーの明示的な指示）。ユーザー全体の `settings.json` の ask から `git rm`・`git branch -d`・`git rebase` を、雛形の `.claude/settings.json` の ask から `git commit` を外した。雛形の CLAUDE.md の「事前確認が必要」から commit を外した。`git rm -r` / `-f`・`branch -D`・`reset --hard`・強制 push などの禁止と、`git checkout --`・`git restore`・`git stash drop` / `clear`・`git config`・push・PR の作成の確認はそのまま。安全フックは変えていない。
 
 ### セキュリティ
 

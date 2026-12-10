@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| 最終更新 | 2026-12-09 |
+| 最終更新 | 2026-12-10 |
 
 ## 1. 目的
 
@@ -43,6 +43,7 @@
 | main / develop への直接の push・commit を禁止。作業ブランチから develop への PR で取り込み、マージは人が行う | 変更を必ず PR で見てから取り込むため |
 | main / develop にいるときの merge / cherry-pick / revert / am / rebase も禁止 | 手元の main / develop に直接変更を入れないため（`git pull` は許可） |
 | 最初のコミット（コミットが 1 つもないリポジトリ）だけは main で許可 | develop を作るため |
+| ローカルの `git commit`・`git rebase`・`git branch -d`・`git rm`（1 ファイル）は確認なし（ask に入れない）。`git rm -r` / `-f` は禁止のまま。`git checkout --`・`git restore`・`git stash drop` / `clear`・`git config`・push・PR の作成は確認を残す | どれも git の履歴から元に戻せ、毎回の確認が作業の妨げになっていたため。コミットしていない変更が消える操作と、外に出る操作は確認を残す（Q-009） |
 | main / develop の最初の push はユーザーが `--no-verify` で行う | git のフックが止めるため。Claude には `--no-verify` を使わせない |
 | `core.hooksPath` は `.githooks` にだけ設定できる | git のフックを Claude が外せないようにするため |
 | `.githooks` の作成と `git config core.hooksPath .githooks` はユーザーが行う | ユーザー全体で `Edit(./.githooks/**)` を拒否しているため、サンドボックスがそのパスを塞ぎ、Claude は作れない。また、サンドボックスは `.git/config` への書き込みを保護している。どちらも、Claude が git のフックを外せないようにする仕組みとして意図どおり |
