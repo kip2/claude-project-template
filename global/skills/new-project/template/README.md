@@ -2,7 +2,8 @@
 
 {{SUMMARY}}
 
-<!-- 何をするものかを 1〜3 行で書く。実装が進んで説明が変わったら、ここも直す。 -->
+<!-- 何をするものかを 1〜3 行で書く。実装が進んで説明が変わったら、ここも直す。
+この README は「使う人」向け。開発の手順（ビルド・テスト・ブランチ運用など）は docs/development.md に書く。 -->
 
 ## 主な機能
 
@@ -17,28 +18,20 @@
 
 （実装したら書く）
 
-<!-- 書き方の例:
+<!-- 使う人の環境を書く（開発に必要なツールは docs/development.md へ）。
+書き方の例:
 - OS: Windows 11、macOS 14 以降、Ubuntu 24.04
-- 必要なツール: Node.js 22 以上
+- 画面の解像度: 1280×720 以上
 -->
 
-## セットアップとビルド
+## インストール
 
 （実装したら書く）
 
-<!-- 書き方の例:
-開発に必要なものを入れる:
-
-```bash
-pnpm install
-```
-
-ビルドと起動:
-
-```bash
-pnpm build
-pnpm start
-```
+<!-- 使う人が入れる手順を書く。
+書き方の例:
+1. リリースのページから、自分の OS 用のファイルをダウンロードする。
+2. ダウンロードしたファイルを開き、画面の案内に従って入れる。
 -->
 
 ## 使い方
@@ -53,41 +46,32 @@ pnpm start
 詳しくは [docs/03_usage.md](docs/03_usage.md) を参照。
 -->
 
-## テスト
+## 設定とデータの保存先
 
 （実装したら書く）
 
-<!-- テストの種類ごとに、流し方のコマンドを書く。CI があれば、いつ何が流れるかも書く。
+<!-- 設定ファイルや保存したデータがどこに置かれるかを書く。要らなければ、この節は消してよい。
 書き方の例:
-| 種類 | コマンド | 内容 |
-|---|---|---|
-| 単体テスト | `pnpm test` | 関数ごとの動き |
-| E2E テスト | `pnpm test:e2e` | 画面の操作の流れ |
-
-CI: PR を作ると、GitHub Actions で単体テストと E2E テストが流れる。
+| 内容 | 場所 |
+|---|---|
+| 設定 | `~/.config/<アプリ名>/config.toml` |
+| メモのデータ | `~/.local/share/<アプリ名>/` |
 -->
 
-## ドキュメント一覧
+## アンインストール
 
-| ドキュメント | 内容 |
-|---|---|
-| [docs/01_requirements.md](docs/01_requirements.md) | 要件定義（何を作るか・なぜ作るか） |
-| [docs/02_design/basic_design.md](docs/02_design/basic_design.md) | 基本設計（全体構成・技術選定） |
-| [docs/02_design/detailed_design.md](docs/02_design/detailed_design.md) | 詳細設計（モジュール・データ・処理の流れ） |
-| [docs/03_usage.md](docs/03_usage.md) | 使い方（セットアップ・起動・運用） |
-| [docs/04_qa_log.md](docs/04_qa_log.md) | Q&A ログ（相談内容と決定事項） |
-| [docs/05_safety.md](docs/05_safety.md) | 安全ルールとサンドボックス |
-| [CHANGELOG.md](CHANGELOG.md) | 変更履歴 |
-| [CLAUDE.md](CLAUDE.md) | Claude Code 向けの作業ルール |
+（実装したら書く）
 
-## ブランチ運用
+<!-- 消す手順と、残るファイル（設定・データ）の消し方を書く。要らなければ、この節は消してよい。
+書き方の例:
+1. OS のアプリの一覧から削除する。
+2. データも消すときは、上の「設定とデータの保存先」のフォルダを消す。
+-->
 
-`main` と `develop` には直接変更せず、`develop` から作業ブランチ（`feature/〜`、`fix/〜`、`docs/〜`）を切って、`develop` への PR で取り込む。
+## ライセンス
 
-## Claude Code の起動方法（安全モード）
+{{LICENSE_NAME}} ライセンスで公開している。本文は [LICENSE](LICENSE) を参照。
 
-```bash
-./scripts/claude-safe.sh
-```
+## 開発に参加する人へ
 
-詳しくは [docs/05_safety.md](docs/05_safety.md) を参照。
+ビルド・テストの方法、ドキュメントの一覧、ブランチ運用は [docs/development.md](docs/development.md) を参照。

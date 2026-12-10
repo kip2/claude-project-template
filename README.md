@@ -31,6 +31,7 @@ claude-project-template/
 │       │   ├── scripts/github-setup.sh #   GitHub に上げて設定するスクリプト（ユーザーが実行）
 │       │   ├── scripts/protect-existing-repos.sh # 既存の Public リポジトリに保護と「マージしたら元のブランチを自動で消す」設定を入れる（ユーザーが実行。何度実行してもよい）
 │       │   ├── template/             #     プロジェクトにコピーするファイル
+│       │   ├── template-licenses/    #     LICENSE の型（MIT・Apache-2.0・GPL-3.0-only）。選んだものをコピーする
 │       │   └── template-claude/      #     プロジェクトの .claude/ に入れる安全設定
 │       └── safety-rules/             #   /safety-rules
 │           ├── SKILL.md
