@@ -6,7 +6,7 @@
 
 ## 主な機能
 
-（実装したら書く。予定は [docs/01_requirements.md](docs/01_requirements.md) を参照）
+（実装したら書く）予定は [docs/01_requirements.md](docs/01_requirements.md) を参照。
 
 <!-- 書き方の例:
 - メモを書いて、画面の端に貼り付けておける
@@ -18,8 +18,8 @@
 （実装したら書く）
 
 <!-- 書き方の例:
-- OS: Arch Linux（Wayland / Hyprland）
-- 必要なツール: Node.js 22 以上、pnpm 9 以上
+- OS: Windows 11、macOS 14 以降、Ubuntu 24.04
+- 必要なツール: Node.js 22 以上
 -->
 
 ## セットアップとビルド
