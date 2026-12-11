@@ -228,3 +228,12 @@
   3. まとめ用ブランチ: 並行する作業があるときは `batch/<名前>` を develop から切り、小さな PR は batch へ向ける。CI が通り、レビューで「直すべき」が 0 なら Claude が batch へマージしてよい。batch → develop の PR はユーザーがマージする。
   4. pin-memo とテンプレートの両方に入れる（pin-memo は別の作業で行う）。
 - **反映先**: [design.md](design.md) の 7 章、雛形（`global/skills/new-project/template/` の CLAUDE.md・`docs/development.md`・`docs/qa/`・`changes/`・`scripts/`・`.github/workflows/docs.yml`）、`global/hooks/guard-bash.sh`（`batch_merge_gate`）、`global/settings.json`（deny から `gh pr merge` を外した）、`test-guard.sh`。
+
+## Q-016: batch/〜 向けの PR のマージがサンドボックスの中で止まる（2026-12-11）
+
+- **相談**: Q-015 の流れで、Claude が batch/〜 向けの PR をマージしようとしたら、サンドボックスの中で動いて GitHub のログイン情報が見えず、ログインし直すよう求められて止まった。
+- **回答/検討**:
+  - PR の作成などと同じく、マージのコマンドも雛形のプロジェクト用の設定の `sandbox.excludedCommands` に入れて、サンドボックスの外で動かす必要がある。
+  - 安全設定を緩める変更。Claude のマージのコマンドがログイン情報つきで動くようになる。ただし、どの PR を通すかは今までどおり安全フック（`batch_merge_gate`）が決める（向き先が batch/〜・CI が全部成功・`--match-head-commit` が一致。develop・main 向けや `--admin`・`--auto` は止める）。
+- **決定**: ユーザーが 2026-12-11 に明示的に了解した（テンプレートにも入れる）。雛形の `template-claude/settings.json` の `sandbox.excludedCommands` に `"gh pr merge *"` を 1 行足す。`strict-settings.json` には `excludedCommands` の欄がないので変えない。雛形の CLAUDE.md の batch の節に、マージのコマンドはサンドボックスの外で動くと書き足した。
+- **反映先**: [design.md](design.md) の 6.5.1、`global/skills/new-project/template-claude/settings.json`、雛形の CLAUDE.md。

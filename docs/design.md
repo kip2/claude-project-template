@@ -131,7 +131,7 @@
 | 区分 | コマンド |
 |---|---|
 | git の通信 | `git push` / `git fetch` / `git pull` |
-| gh（PR・Actions） | `gh auth status`、`gh pr create` / `view` / `list` / `checks` / `comment` / `edit` / `ready`、`gh run view` |
+| gh（PR・Actions） | `gh auth status`、`gh pr create` / `view` / `list` / `checks` / `comment` / `edit` / `ready` / `merge`、`gh run view`（merge は 2026-12-11 から。batch/〜 向けの PR を Claude がマージするため。通すかどうかは安全フック `batch_merge_gate` が決める。Q-016） |
 | gh（イシュー） | `gh issue create` / `view` / `list` / `comment` / `edit`（create・list・comment・edit は 2026-12-10 から。Q-013） |
 
 `gh issue close` / `delete` / `transfer` / `lock` などは入れない。`gh *` のような広い指定もしない。

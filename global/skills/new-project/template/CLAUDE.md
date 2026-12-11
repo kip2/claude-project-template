@@ -43,7 +43,7 @@ Claude Code はこのファイルを毎セッション読み込む。以下は *
    - PR の向き先（base）が `batch/` で始まる。元は同じリポジトリの作業ブランチ（`feature/`・`fix/`・`docs/`）で、下書きでない。
    - CI がすべて成功している（`gh pr checks <番号>` で確かめる。CI の結果が 1 つもないときはマージしない）。
    - レビューで「直すべき」指摘が 0（指摘があれば直して push し直し、CI とレビューをやり直す）。
-   - マージは `gh pr merge <番号> --squash --delete-branch --match-head-commit <確かめたときの先頭のコミットの SHA>` の形で行う（`--admin`・`--auto` は使わない）。安全フックが向き先と CI を GitHub に問い合わせ、満たさなければ止める。
+   - マージは `gh pr merge <番号> --squash --delete-branch --match-head-commit <確かめたときの先頭のコミットの SHA>` の形で行う（`--admin`・`--auto` は使わない）。安全フックが向き先と CI を GitHub に問い合わせ、満たさなければ止める。このコマンドは GitHub のログイン情報を使うため、サンドボックスの外で動く（`.claude/settings.json` の `sandbox.excludedCommands`）。
    - ほかの PR が先に batch へ入ってぶつかったら、作業ブランチに `batch/<名前>` を取り込み直して直す。Q&A の一覧がぶつかったら `bash scripts/gen-qa-index.sh` で作り直す。
 4. **develop へ**: 全部入ったら、`batch/<名前>` → `develop` の PR を 1 つ作り、本文に入れた PR の一覧を書く。**このマージはユーザーが行う。**
 5. **後片付け**: develop に入ったら、`batch/<名前>` のローカルのブランチとワークツリーを片付ける（リモートのブランチは、GitHub の「マージしたら元のブランチを消す」設定で消える。残っていればユーザーに消してもらう）。
