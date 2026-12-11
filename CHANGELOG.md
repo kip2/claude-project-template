@@ -18,6 +18,8 @@
 
 - 2026-12-10: `/new-project` でライセンスを選べるようにした（MIT（既定）・Apache-2.0・MIT OR Apache-2.0・GPL-3.0-only・付けない）。LICENSE の型（`global/skills/new-project/template-licenses/` の `MIT`・`Apache-2.0`・`GPL-3.0-only`。Apache-2.0 と GPL-3.0-only は Arch の `licenses` パッケージ 20240728-1 の SPDX の本文をそのままコピー）を追加し、どれも型からコピーする。目印 `{{YEAR}}`・`{{LICENSE_NAME}}`（SPDX の表記）を sed の置き換えに、`{{AUTHOR}}`（`git config user.name`）を Edit ツールでの置き換えに加えた。ライセンスがないと、ほかの人が使ってよいか判断できないため（Q-012）。
 
+- 2026-12-11: 雛形に、記録の 1 件 1 ファイル化とまとめ用ブランチ（`batch/〜`）の流れを入れた。Q&A ログは `docs/qa/Q-XXX.md`（1 件 1 ファイル）に書き、一覧 `docs/04_qa_log.md` は `scripts/gen-qa-index.sh` で作る（`--check` で最新かを確かめる）。変更履歴は `changes/<ブランチ名>.md` に PR ごとに書き、リリースのときに `scripts/collect-changes.sh <版>` で `CHANGELOG.md` へまとめてかけらを消す（`--preview`・`--dry-run` あり）。雛形に CI（`.github/workflows/docs.yml`。develop・main・`batch/**` 向けの PR と develop・main への push で一覧を点検）を足した。雛形の CLAUDE.md の「進め方」と「git のブランチ運用」（まとめ用ブランチの切り方・小さな PR の向き先・Claude がマージしてよい条件・batch → develop はユーザー・後片付け）、`docs/development.md`・`docs/05_safety.md`・`docs/02_design/detailed_design.md`、new-project と safety-rules の SKILL.md を合わせて直した。並行する PR が毎回 Q&A ログと CHANGELOG でぶつかり、ユーザーが複数の PR をマージしていたため（Q-015）。
+
 ### 変更
 
 - 2026-12-10: 雛形のプロジェクト用の設定（`global/skills/new-project/template-claude/settings.json`）の `sandbox.excludedCommands` に `gh issue create *`・`gh issue list *`・`gh issue comment *`・`gh issue edit *` を追加（`gh issue view *` は既存）。サンドボックスの中では gh に GitHub の認証が渡らず、イシューを作れなかったため。安全設定を緩める変更で、ユーザーの明示の OK 済み。`close`・`delete`・`transfer`・`lock` は入れない。ユーザー全体の設定（`global/settings.json`）には `sandbox` の欄がないので変えていない（Q-013）。
@@ -41,6 +43,8 @@
 - 2026-12-10: PR #6 のレビューの指摘の直し（PR #6 の 7c3b7a2）が、push の前にマージされてマージに入っていなかったので入れ直した（このリポジトリには 982b579 として入れ直した）。既存リポジトリ用のスクリプトの `--help` の表示範囲、fork の表示、確認の文の書き分け、README の 2 か所と `docs/design.md` 6.10 の見出し（「1 回」「一回きり」→「何度実行してもよい」）。あわせて、同じスクリプトの冒頭の説明に残っていた「一回きりの作業用」「1 回実行して」をなくし、「入れ済みのものは飛ばすので、何度実行してもよい」が `--help` に出るようにした。
 
 ### セキュリティ
+
+- 2026-12-11: 安全フックの `gh pr merge` の禁止に、まとめ用ブランチ向けの例外（`batch_merge_gate`）を足した。通すのは `gh pr merge <番号> (--squash|--merge|--rebase) [--delete-branch] --match-head-commit <SHA>` の形だけで、`gh pr view --json` で向き先が `batch/` で始まり、元が同じリポジトリの作業ブランチで、開いていて下書きでなく、先頭のコミットが指定の SHA と同じで、CI の結果（`statusCheckRollup`）が 1 つ以上あって全部成功しているときだけ。develop・main 向け、`--admin`・`--auto`・`-R` 付き、向き先や CI が読めないときは止める。例外を通すため、`global/settings.json` の deny から `Bash(gh pr merge *)` を外した（安全ルールを緩める変更。ユーザーの決定。develop・main へのマージは今までどおり人が行う）。`sync-safety-doc.sh` の一覧に説明を足し、`test-guard.sh` にテスト（通す 4 件・止める 22 件）を足した（Q-015）。
 
 - 2026-10-24: 安全フックで止めるもの：権限昇格、ディスク操作、電源操作、取得したスクリプトの即実行、再帰的な削除・ワイルドカード付きの削除・ゴミ箱、git の破壊的な操作、git のフックを飛ばす操作、main / develop への直接の push・commit・取り込み、PR のマージ、リポジトリやブランチ保護の変更、認証情報の読み取り。
 - 2026-10-24: 権限チェックを飛ばすモードを禁止。利用状況の送信を停止。

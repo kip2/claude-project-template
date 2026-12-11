@@ -53,8 +53,33 @@ g "$work/rebasing" checkout --detach
 #   private（Private で ruleset あり = 有料プラン）/ privatefree（Private でルールの API が断られる）
 #   privateempty（Private でルールなし）/ privatenopr（Private で一部のルールだけ）
 mkdir -p "$work/bin"
+# gh pr view（gh pr merge の前の確認）は FAKE_PR で PR の状態を切り替える：
+#   batch（batch/ 向けで条件を満たす）/ develop・main（向き先が develop・main）/ nobase（向き先が読めない）
+#   cifail（CI が失敗）/ cipending（CI が終わっていない）/ cinone（CI の結果がない）/ draft（下書き）
+#   fork（フォークからの PR）/ headbatch（元が batch/ のブランチ）/ status（古い形の CI の結果だけで成功）/ offline（読めない）
 cat >"$work/bin/gh" <<'FAKE'
 #!/usr/bin/env bash
+if [ "$1 $2" = "pr view" ]; then
+  sha=1111111111111111111111111111111111111111
+  ok='[{"__typename":"CheckRun","status":"COMPLETED","conclusion":"SUCCESS"},{"__typename":"CheckRun","status":"COMPLETED","conclusion":"SKIPPED"}]'
+  base=batch/x head=feature/a draft=false cross=false checks="$ok"
+  case "${FAKE_PR:-batch}" in
+    offline) exit 1 ;;
+    develop) base=develop ;;
+    main) base=main ;;
+    nobase) base="" ;;
+    cifail) checks='[{"__typename":"CheckRun","status":"COMPLETED","conclusion":"FAILURE"},{"__typename":"CheckRun","status":"COMPLETED","conclusion":"SUCCESS"}]' ;;
+    cipending) checks='[{"__typename":"CheckRun","status":"IN_PROGRESS","conclusion":""}]' ;;
+    cinone) checks='[]' ;;
+    draft) draft=true ;;
+    fork) cross=true ;;
+    headbatch) head=batch/y ;;
+    status) checks='[{"__typename":"StatusContext","state":"SUCCESS"}]' ;;
+  esac
+  printf '{"baseRefName":"%s","headRefName":"%s","headRefOid":"%s","state":"OPEN","isDraft":%s,"isCrossRepository":%s,"statusCheckRollup":%s}\n' \
+    "$base" "$head" "$sha" "$draft" "$cross" "$checks"
+  exit 0
+fi
 state="${FAKE_GH:-ok}"
 [ "$1" = api ] && [ "$state" != offline ] || exit 1
 full='[{"type":"deletion","ruleset_id":1},{"type":"non_fast_forward","ruleset_id":1},{"type":"pull_request","ruleset_id":1}]'
@@ -82,6 +107,8 @@ chmod +x "$work/bin/gh"
 export PATH="$work/bin:$PATH"
 export FAKE_GH=ok
 remote_state() { export FAKE_GH="$1"; }
+export FAKE_PR=batch
+pr_state() { export FAKE_PR="$1"; }
 
 fail=0
 total=0
@@ -299,6 +326,49 @@ remote_state ok
 check DENY  gitlab  "git push -u origin feature/x"
 check DENY  feature "git push upstream feature/x"
 check DENY  plain   "git push -u origin feature/x"
+
+echo "--- gh pr merge（batch/ 向けだけ、条件を満たせば通す） ---"
+SHA=1111111111111111111111111111111111111111
+pr_state batch
+check ALLOW feature "gh pr merge 12 --squash --match-head-commit $SHA"
+check ALLOW feature "gh pr merge 12 --squash --delete-branch --match-head-commit $SHA"
+check ALLOW feature "gh pr merge 12 --merge --match-head-commit $SHA"
+check DENY  feature "gh pr merge 12 --squash --admin --match-head-commit $SHA"
+check DENY  feature "gh pr merge 12 --squash --match-head-commit $SHA --admin"
+check DENY  feature "gh pr merge 12 --squash --auto --match-head-commit $SHA"
+check DENY  feature "gh pr merge 12 --squash -R test/repo --match-head-commit $SHA"
+check DENY  feature "gh pr merge 12 --squash"
+check DENY  feature "gh pr merge 12 --squash --match-head-commit 2222222222222222222222222222222222222222"
+check DENY  feature "gh pr merge --squash --match-head-commit $SHA"
+check DENY  feature "gh pr merge 12 --squash --match-head-commit $SHA && echo done"
+check DENY  feature "gh pr merge 12 --squash --match-head-commit $SHA; gh pr merge 13 --squash"
+check DENY  feature "gh pr merge 12 --squash --match-head-commit $SHA
+gh pr merge 13 --admin"
+check DENY  feature "\"gh\" pr merge 12 --squash --match-head-commit $SHA"
+check DENY  feature "/usr/bin/gh pr merge 12 --squash --match-head-commit $SHA"
+pr_state status
+check ALLOW feature "gh pr merge 12 --squash --match-head-commit $SHA"
+pr_state develop
+check DENY  feature "gh pr merge 12 --squash --match-head-commit $SHA"
+pr_state main
+check DENY  feature "gh pr merge 12 --squash --match-head-commit $SHA"
+pr_state nobase
+check DENY  feature "gh pr merge 12 --squash --match-head-commit $SHA"
+pr_state offline
+check DENY  feature "gh pr merge 12 --squash --match-head-commit $SHA"
+pr_state cifail
+check DENY  feature "gh pr merge 12 --squash --match-head-commit $SHA"
+pr_state cipending
+check DENY  feature "gh pr merge 12 --squash --match-head-commit $SHA"
+pr_state cinone
+check DENY  feature "gh pr merge 12 --squash --match-head-commit $SHA"
+pr_state draft
+check DENY  feature "gh pr merge 12 --squash --match-head-commit $SHA"
+pr_state fork
+check DENY  feature "gh pr merge 12 --squash --match-head-commit $SHA"
+pr_state headbatch
+check DENY  feature "gh pr merge 12 --squash --match-head-commit $SHA"
+pr_state batch
 
 echo "--- すり抜けの書き方（正規化） ---"
 check DENY  feature "/usr/bin/gh pr merge 1"
