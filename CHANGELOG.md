@@ -22,6 +22,7 @@
 
 ### 変更
 
+- 2026-12-11: 雛形のプロジェクト用の設定（`global/skills/new-project/template-claude/settings.json`）の `sandbox.excludedCommands` に `gh pr merge *` を追加。batch/〜 向けの PR を Claude がマージするとき、サンドボックスの中では gh に GitHub の認証が渡らず止まったため。安全設定を緩める変更で、ユーザーの明示の OK 済み（2026-12-11）。通すかどうかは今までどおり安全フック（`batch_merge_gate`）が決め、develop・main 向けは止まったまま。雛形の CLAUDE.md の batch の節に、マージのコマンドはサンドボックスの外で動くと書き足した。`strict-settings.json` には `excludedCommands` の欄がないので変えていない（Q-016）。
 - 2026-12-10: 雛形のプロジェクト用の設定（`global/skills/new-project/template-claude/settings.json`）の `sandbox.excludedCommands` に `gh issue create *`・`gh issue list *`・`gh issue comment *`・`gh issue edit *` を追加（`gh issue view *` は既存）。サンドボックスの中では gh に GitHub の認証が渡らず、イシューを作れなかったため。安全設定を緩める変更で、ユーザーの明示の OK 済み。`close`・`delete`・`transfer`・`lock` は入れない。ユーザー全体の設定（`global/settings.json`）には `sandbox` の欄がないので変えていない（Q-013）。
 - 2026-12-10: `github-setup.sh` の「6. GitHub の設定」に「マージしたら元のブランチを自動で消す」（`delete_branch_on_merge=true`）を追加。`protect-existing-repos.sh` も、既存の Public リポジトリ（アーカイブ済み・fork を除く）でこの設定がオフのものをオンにするようにした（オン済みは飛ばす）。PR をマージしても作業ブランチが GitHub に残っていたため。
 - 2026-10-24: line-bot で行っていた相談の記録（`docs/setup_plan.md`、`docs/qa_log_line-bot.md`）を、このリポジトリに移した。
