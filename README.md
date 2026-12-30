@@ -117,6 +117,7 @@ bash ~/.claude/skills/new-project/scripts/protect-existing-repos.sh
 | 既存の Public リポジトリに保護と「マージしたら元のブランチを自動で消す」設定を入れる（何度実行してもよい） | 自分のターミナルから `bash ~/.claude/skills/new-project/scripts/protect-existing-repos.sh`（「管理用のトークン」の節） |
 | 安全ルールを見る・変える・点検する | `/safety-rules` |
 | 安全フックのテスト | `bash ~/.claude/skills/safety-rules/scripts/test-guard.sh` |
+| 雛形の CI のテスト（このリポジトリで） | `bash tests/test-ci-template.sh` |
 
 ## 安全設定の考え方（2 層）
 
