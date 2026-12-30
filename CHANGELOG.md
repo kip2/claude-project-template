@@ -45,6 +45,8 @@
 
 ### セキュリティ
 
+- 2026-12-30: 安全フックで、remote が 1 つもない（`git remote` が空の）リポジトリでは、main / develop での commit・merge・cherry-pick・revert・am・rebase を許すようにした。`cwd`・`git -C` の先・`cd` の先のどれでも、対象のリポジトリごとに判定する。`git remote` が失敗したときと、`--git-dir`・`GIT_DIR`・`eval`・`xargs` など対象を確かめられない形は、今までどおり止める。push・remote の追加の禁止と、remote があるリポジトリの守りは変えていない。安全ルールを緩める変更で、ユーザーの明示の OK 済み（2026-12-30）。テストを 28 件足した（Q-017）。
+
 - 2026-12-11: 安全フックの `gh pr merge` の禁止に、まとめ用ブランチ向けの例外（`batch_merge_gate`）を足した。通すのは `gh pr merge <番号> (--squash|--merge|--rebase) [--delete-branch] --match-head-commit <SHA>` の形だけで、`gh pr view --json` で向き先が `batch/` で始まり、元が同じリポジトリの作業ブランチで、開いていて下書きでなく、先頭のコミットが指定の SHA と同じで、CI の結果（`statusCheckRollup`）が 1 つ以上あって全部成功しているときだけ。develop・main 向け、`--admin`・`--auto`・`-R` 付き、向き先や CI が読めないときは止める。例外を通すため、`global/settings.json` の deny から `Bash(gh pr merge *)` を外した（安全ルールを緩める変更。ユーザーの決定。develop・main へのマージは今までどおり人が行う）。`sync-safety-doc.sh` の一覧に説明を足し、`test-guard.sh` にテスト（通す 4 件・止める 22 件）を足した（Q-015）。
 
 - 2026-10-24: 安全フックで止めるもの：権限昇格、ディスク操作、電源操作、取得したスクリプトの即実行、再帰的な削除・ワイルドカード付きの削除・ゴミ箱、git の破壊的な操作、git のフックを飛ばす操作、main / develop への直接の push・commit・取り込み、PR のマージ、リポジトリやブランチ保護の変更、認証情報の読み取り。
