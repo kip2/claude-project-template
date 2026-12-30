@@ -2,6 +2,7 @@
 # 安全フック（guard-bash.sh）のテスト。
 # 使い方: bash ~/.claude/skills/safety-rules/scripts/test-guard.sh [フックのパス]
 #   フックのパスを省くと ~/.claude/hooks/guard-bash.sh をテストする。
+#   SHARD=0/4 のように付けると、4 つに分けた 0 番目だけを試す（0〜3 を同時に流すと速い）。
 #
 # 注意: テストしたいコマンドを Bash に直接書くと、安全フックがそれ自体を止めてしまう。
 #       ケースは必ずこのファイルに書いてから実行すること。
@@ -45,6 +46,17 @@ g "$work/rebasing" commit --allow-empty -m init
 mkdir -p "$work/rebasing/.git/rebase-merge"
 echo refs/heads/develop >"$work/rebasing/.git/rebase-merge/head-name"
 g "$work/rebasing" checkout --detach
+# main / develop のチェックアウトは、remote のあるリポジトリにする（remote がないと commit・取り込みが許されるため）
+for d in main develop "dev space" rebasing; do
+  g "$work/$d" remote add origin https://github.com/test/repo.git
+done
+# remote が 1 つもないリポジトリ。localmain は main、localdev は develop にいる
+mkdir -p "$work/localmain/sub" "$work/localdev"
+for d in localmain localdev; do
+  g "$work/$d" init -b main
+  g "$work/$d" commit --allow-empty -m init
+done
+g "$work/localdev" switch -c develop
 
 # GitHub 側の保護の確認は、本物の gh の代わりに偽の gh を使う（ネットワークに出ない）。
 # FAKE_GH で GitHub 側の状態を切り替える：
@@ -112,10 +124,13 @@ pr_state() { export FAKE_PR="$1"; }
 
 fail=0
 total=0
+ran=0
 check() { # check <ALLOW|DENY|ASK> <plain|empty|main|develop|feature|gitlab> <コマンド>
   #   コマンドの中の @W は、テスト用のリポジトリを置いた一時ディレクトリに置き換える
   local expect="$1" where="$2" cmd="${3//@W/$work}" out got
   total=$((total + 1))
+  if [ -n "${SHARD:-}" ] && [ $((total % ${SHARD#*/})) -ne "${SHARD%/*}" ]; then return 0; fi
+  ran=$((ran + 1))
   out=$(jq -n --arg c "$cmd" --arg d "$work/$where" '{tool_input:{command:$c},cwd:$d}' | bash "$hook")
   case "$(jq -r '.hookSpecificOutput.permissionDecision // empty' <<<"$out" 2>/dev/null)" in
     deny) got=DENY ;;
@@ -456,6 +471,38 @@ check ALLOW feature "cd @W/develop && git pull"
 check ALLOW feature "cd \$REPO && git status"
 check ALLOW feature "git -C . commit -m x"
 
+echo "--- remote が 1 つもないリポジトリでは、main / develop への commit・取り込みを許す（push は止める） ---"
+check ALLOW localmain "git commit -m x"
+check ALLOW localmain "git merge feature/x"
+check ALLOW localmain "git cherry-pick abc123"
+check ALLOW localmain "git revert abc123"
+check ALLOW localmain "git am x.patch"
+check ALLOW localmain "git rebase feature/x"
+check ALLOW localmain "git commit -m 'eval を足す'"
+check ALLOW localdev  "git commit -am x"
+check ALLOW localdev  "git merge --no-ff feature/x"
+check ALLOW feature   "git -C @W/localmain commit -m x"
+check ALLOW feature   "git -C @W/localmain/sub merge feature/x"
+check ALLOW feature   "cd @W/localdev && git commit -m x"
+check DENY  localmain "git push"
+check DENY  localmain "git push origin main"
+check DENY  localmain "git push https://github.com/test/repo.git HEAD"
+check DENY  localdev  "git push -u origin HEAD"
+check DENY  localmain "git remote add origin https://github.com/test/repo.git"
+check DENY  localmain "git commit -m x && git push"
+check DENY  localmain "git commit --no-verify -m x"
+# 例外は対象のリポジトリごとに見る：remote のあるリポジトリの main / develop を指すと止める
+check DENY  localmain "git -C @W/main commit -m x"
+check DENY  localmain "cd @W/develop && git merge feature/x"
+check DENY  localmain "git commit -m x && git -C ../main commit -m x"
+# 対象を確かめられない形は、例外にしない
+check DENY  localmain "git --git-dir=@W/main/.git commit -m x"
+check DENY  localmain "GIT_DIR=@W/main/.git git commit -m x"
+check DENY  localmain "eval 'git -C @W/main commit -m x'"
+check DENY  localmain "echo @W/main | xargs -I{} git -C {} commit -m x"
+check DENY  localmain "git -C @W/nothing commit -m x"
+check DENY  localmain "git -C \$X commit -m x"
+
 echo "--- 秘密情報 ---"
 check DENY plain "cat .env"
 check DENY plain "cat .env.local"
@@ -465,4 +512,4 @@ check DENY plain "cp ~/.aws/credentials ."
 check DENY plain "cat ~/.claude/.credentials.json"
 
 echo
-if [ $fail -eq 0 ]; then echo "すべて成功（$total 件）"; else echo "失敗あり（全 $total 件）"; exit 1; fi
+if [ $fail -eq 0 ]; then echo "すべて成功（$ran 件）"; else echo "失敗あり（全 $ran 件）"; exit 1; fi

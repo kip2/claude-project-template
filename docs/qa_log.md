@@ -237,3 +237,14 @@
   - 安全設定を緩める変更。Claude のマージのコマンドがログイン情報つきで動くようになる。ただし、どの PR を通すかは今までどおり安全フック（`batch_merge_gate`）が決める（向き先が batch/〜・CI が全部成功・`--match-head-commit` が一致。develop・main 向けや `--admin`・`--auto` は止める）。
 - **決定**: ユーザーが 2026-12-11 に明示的に了解した（テンプレートにも入れる）。雛形の `template-claude/settings.json` の `sandbox.excludedCommands` に `"gh pr merge *"` を 1 行足す。`strict-settings.json` には `excludedCommands` の欄がないので変えない。雛形の CLAUDE.md の batch の節に、マージのコマンドはサンドボックスの外で動くと書き足した。
 - **反映先**: [design.md](design.md) の 6.5.1、`global/skills/new-project/template-claude/settings.json`、雛形の CLAUDE.md。
+
+## Q-017: GitHub に上げないリポジトリで、main / develop への commit が止まって困る（2026-12-30）
+
+- **相談**: 安全フックは main / develop への直接の commit・取り込みを、どのリポジトリでも止める。GitHub に上げない学習用のリポジトリでは守るものがなく、開発が止まる。
+- **回答/検討**:
+  - 守りたいのは、共有する main / develop を PR なしで変えること。remote が 1 つもなければ、共有する相手がいない。
+  - 安全ルールを緩める変更。remote を外せば例外に入れるが、remote の追加と push は禁止のままなので、GitHub 側には出ない。
+  - 対象を取り違えて remote のあるリポジトリに記録しないよう、`git remote` が失敗したときと、対象を確かめられない形（`--git-dir`・`GIT_DIR`・`eval`・`xargs` など）は例外にしない。
+- **決定**: ユーザーが 2026-12-30 に明示的に了解した。`git remote` が空のリポジトリだけ、main / develop への commit・merge・cherry-pick・revert・am・rebase を許す。
+- **別に直すこと**: `bash -c '…'` のように引用符の中に書いた git は、この版の安全フックでは前から見えていない（今回の例外とは関係なく、remote のあるリポジトリでも止まらない）。
+- **反映先**: [design.md](design.md) の 4 章、`global/hooks/guard-bash.sh`（`no_remote`）、`test-guard.sh`、`show-rules.sh`、`sync-safety-doc.sh`。

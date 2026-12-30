@@ -43,6 +43,7 @@
 | main / develop への直接の push・commit を禁止。作業ブランチから develop への PR で取り込み、マージは人が行う | 変更を必ず PR で見てから取り込むため |
 | main / develop にいるときの merge / cherry-pick / revert / am / rebase も禁止 | 手元の main / develop に直接変更を入れないため（`git pull` は許可） |
 | 最初のコミット（コミットが 1 つもないリポジトリ）だけは main で許可 | develop を作るため |
+| remote が 1 つもない（`git remote` が空の）リポジトリでは、main / develop での commit・merge・cherry-pick・revert・am・rebase を許可。push と remote の追加は禁止のまま。`git remote` が失敗したときと、`--git-dir`・`GIT_DIR`・`eval`・`xargs` など対象を確かめられない形は例外にしない | GitHub に上げない学習用のリポジトリには守る対象がなく、開発が止まるため（Q-017） |
 | ローカルの `git commit`・`git rebase`・`git branch -d`・`git rm`（1 ファイル）は確認なし（ask に入れない）。`git rm -r` / `-f` は禁止のまま。`git checkout --`・`git restore`・`git stash drop` / `clear`・`git config`・push・PR の作成は確認を残す | どれも git の履歴から元に戻せ、毎回の確認が作業の妨げになっていたため。コミットしていない変更が消える操作と、外に出る操作は確認を残す（Q-009） |
 | main / develop の最初の push はユーザーが `--no-verify` で行う | git のフックが止めるため。Claude には `--no-verify` を使わせない |
 | `core.hooksPath` は `.githooks` にだけ設定できる | git のフックを Claude が外せないようにするため |
