@@ -248,3 +248,15 @@
 - **決定**: ユーザーが 2026-12-30 に明示的に了解した。`git remote` が空のリポジトリだけ、main / develop への commit・merge・cherry-pick・revert・am・rebase を許す。
 - **別に直すこと**: `bash -c '…'` のように引用符の中に書いた git は、この版の安全フックでは前から見えていない（今回の例外とは関係なく、remote のあるリポジトリでも止まらない）。
 - **反映先**: [design.md](design.md) の 4 章、`global/hooks/guard-bash.sh`（`no_remote`）、`test-guard.sh`、`show-rules.sh`、`sync-safety-doc.sh`。
+
+## Q-018: 雛形に、テスト・形式検証・秘密の検査を流す CI を入れる（2026-12-30）
+
+- **相談**: 自分のリポジトリでは、テスト・複数の AI レビュー・CI をすべて通った PR だけ、AI がマージまで進められるようにしたい。新しいプロジェクトの雛形にも、その CI を初めから入れたい。
+- **回答/検討**:
+  - 流すものをリポジトリごとの設定（`.github/merge-gate.json`）に書き、CI と手元で同じスクリプトを使う。
+  - 形式検証の仕様（TLA+ など）は「あるのに流さない」をなくすため、仕様を探して自動で流し、流し方が分からなければ失敗にする。
+  - コードがあるのに単体テストを「なし」のままにすると失敗にする。
+  - ユーザー全体の安全フックの側の関門（`merge_gate`）は、個人の設定のリポジトリに入れた。このリポジトリの `guard-bash.sh` には、まだ入れていない。
+- **決定**: 雛形に CI（`ci.yml`、`.github/ci/`、`.github/merge-gate.json`）を入れる。サンドボックスの外で動かすコマンドに、読むだけの `gh pr diff *` と `gh run list *` を足す。
+- **残り**: 雛形の CLAUDE.md の「develop・main への PR のマージはユーザーが行う」は変えていない。変えるかどうかはユーザーが決める。
+- **反映先**: [design.md](design.md) の 6.5.1 と 8 章、雛形、`tests/test-ci-template.sh`。

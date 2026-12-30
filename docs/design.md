@@ -132,7 +132,7 @@
 | 区分 | コマンド |
 |---|---|
 | git の通信 | `git push` / `git fetch` / `git pull` |
-| gh（PR・Actions） | `gh auth status`、`gh pr create` / `view` / `list` / `checks` / `comment` / `edit` / `ready` / `merge`、`gh run view`（merge は 2026-12-11 から。batch/〜 向けの PR を Claude がマージするため。通すかどうかは安全フック `batch_merge_gate` が決める。Q-016） |
+| gh（PR・Actions） | `gh auth status`、`gh pr create` / `view` / `list` / `checks` / `comment` / `edit` / `ready` / `merge`、`gh run view`（merge は 2026-12-11 から。batch/〜 向けの PR を Claude がマージするため。通すかどうかは安全フック `batch_merge_gate` が決める。Q-016）。読むだけの `gh pr diff`・`gh run list`（2026-12-30 から。Q-018） |
 | gh（イシュー） | `gh issue create` / `view` / `list` / `comment` / `edit`（create・list・comment・edit は 2026-12-10 から。Q-013） |
 
 `gh issue close` / `delete` / `transfer` / `lock` などは入れない。`gh *` のような広い指定もしない。
@@ -296,3 +296,19 @@ pin-memo で並行した PR が毎回ぶつかり、ユーザーがそのたび�
 - **何が危なくなるか**: Claude が batch/〜 へのマージを人の目を通さずに行える。ただし、入るのは CI が全部成功した作業ブランチの PR だけで、batch/〜 → develop の PR は人がマージするので、develop・main には人が見たものしか入らない。CI のない（結果が 1 つもない）リポジトリではマージできない。
 - **残る弱み**: batch/〜 は GitHub の ruleset で守っていないので、batch/〜 への直接の push はフックでも git のフックでも止まらない（CLAUDE.md のルールで禁じている）。CI の中身を甘くする PR（`.github/` を変えるもの）も、batch へは条件を満たせば入る。どちらも、最後の batch/〜 → develop の PR で人が見る。
 - ユーザーの `~/.claude` の安全フックには、別に「自動化の対象のリポジトリ」の develop 向けの例外（`merge_gate`）が入っている。このリポジトリの `guard-bash.sh` にはまだ入っていないので、写すときは `batch_merge_gate` を `merge_gate` より先に呼び、batch/ 向けならそちらで判断する形にする。
+
+## 8. 雛形の CI（2026-12-30、Q-018）
+
+`.github/workflows/ci.yml` が、PR と develop・main への push で 5 つの段階を流す。手元では `bash .github/ci/run.sh all` で同じものが流れる。
+
+| 段階 | 流すもの | 「なし」（`none`）にできるか |
+|---|---|---|
+| `unit`・`integration` | `.github/merge-gate.json` の `run` に書いたテスト | 理由を書けばできる。ただし、コードがあるのに `unit` が `none` なら失敗 |
+| `formal` | TLA+（`X.tla` と同じ名前の `X.cfg`）を TLC で流す。ほかの道具の仕様は、`run` に流し方を書くまで失敗 | 仕様がなければできる |
+| `static` | JSON とシェルスクリプトの点検。lint・型チェック・ビルドは `run` に足す | できる |
+| `secrets` | gitleaks で全履歴を調べる | できない |
+
+- `ci-ok` が全部の結果をまとめる。ruleset の必須のチェックには、これを 1 つ入れればよい（設定はユーザーが行う）。`protect-main-develop.json` には入れていない。CI のない既存のリポジトリにも同じ ruleset をかけるので、入れるとマージできなくなるため。
+- 権限は `contents: read` だけ。secret は使わない。外部の Action は SHA で、取得する道具（gitleaks・TLC）は版と SHA-256 で固定する。
+- `jobs` には、その段階を受け持つ CI のジョブの名前を書く。安全フックの側の関門が、マージの前にその成功を確かめるのに使う。`protect` には、人がマージする場所（パスの先頭）を書く。
+- すでに作ったプロジェクトには自動では入らない。入れるときは、`.github/ci/`・`.github/merge-gate.json`・`.github/workflows/ci.yml` を写し、`run` と `jobs` を書く。

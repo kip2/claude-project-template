@@ -7,6 +7,7 @@
   - git のブランチ運用（main / develop の保護、まとめ用ブランチ `batch/〜`、`.githooks/`）
   - Q&A の一覧を作るスクリプト（`scripts/gen-qa-index.sh`）と、変更履歴をまとめるスクリプト（`scripts/collect-changes.sh`）
   - CI（`.github/workflows/docs.yml`）: Q&A の一覧が最新かを確かめる
+  - CI（`.github/workflows/ci.yml`）: 単体テスト・結合テスト・形式検証・静的な点検・秘密の検査。何を流すかは `.github/merge-gate.json`
 
 ### セキュリティ
 
