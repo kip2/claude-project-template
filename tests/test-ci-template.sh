@@ -30,7 +30,7 @@ cp -r "$src/ci" "$src/merge-gate.json" "$r/.github/"
 echo "--- いつ流れるか ---"
 yml="$src/workflows/ci.yml"
 expect "PR の向き先を変えたら、CI を流し直す" ok "" grep -Eq '^    types: \[opened, synchronize, reopened, edited\]$' "$yml"
-expect "向き先を変えたときの CI は、ほかの CI と止め合わない" ok "" grep -Eq "^  group: .*github.event.action == 'edited' && format\('-\{0\}', github.run_id\)" "$yml"
+expect "向き先を変えたときの CI は、ほかの CI と止め合わない" ok "" grep -Eq "^  group: .*github.event.action == 'edited' \|\| github.event.action == 'reopened'\) && format\('-\{0\}', github.run_id\)" "$yml"
 
 echo "--- 段階を流す ---"
 g add -A
